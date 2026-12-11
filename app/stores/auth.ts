@@ -178,6 +178,23 @@ export const useAuthStore = defineStore("auth", () => {
     }
   };
 
+  const register = async (
+    email: string,
+    password: string,
+  ) => {
+    const endpoint = "/auth/register";
+    return await exec(() => apiAuth.post(endpoint, { email, password }), {
+      mapper: (res) => res.data.message ?? "Registro exitoso...",
+      onSuccess: (msg) => {
+        alertMessage.value = { error: false, msg };
+      },
+      onError: (errorMsg) => {
+        alertMessage.value = { error: true, msg: errorMsg.msg };
+      },
+    });
+  };
+
+
   const login = async (email: string, password: string) => {
     accountNotVerified.value = false;
     setPendingTwoFactor(false);
@@ -469,6 +486,7 @@ export const useAuthStore = defineStore("auth", () => {
     enableTwoFactor,
     disableTwoFactor,
     verifyLoginTwoFactor,
+    register,
     login,
     logout,
     forgotPassword,

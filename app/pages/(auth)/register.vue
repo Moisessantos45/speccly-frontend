@@ -1,7 +1,7 @@
 <template>
   <div class="min-h-screen bg-[#f6f8fb] text-slate-800 font-sans flex items-center justify-center p-4 sm:p-6 lg:p-8">
     <div
-      class="w-full max-w-[520px] bg-white rounded-3xl shadow-xl shadow-slate-200/60 border border-slate-100 p-8 sm:p-10">
+      class="w-full max-w-130 bg-white rounded-3xl shadow-xl shadow-slate-200/60 border border-slate-100 p-8 sm:p-10">
       <div class="flex items-center justify-between mb-6">
         <NuxtLink to="/login"
           class="w-9 h-9 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-600 flex items-center justify-center transition-colors">
@@ -28,29 +28,6 @@
       <form @submit.prevent="handleSubmit" class="space-y-4">
         <MoleculesInputField label="Correo electrónico" id="email" required type="email" inputmode="email"
           v-model="email" placeholder="catherine.lee@throughline.edu" />
-
-        <div class="space-y-1.5">
-          <label class="block text-xs font-semibold text-slate-600">Tipo de perfil / Rol</label>
-          <div class="grid grid-cols-2 gap-2">
-            <label class="flex items-center gap-2.5 p-3 rounded-xl border cursor-pointer transition-all text-xs"
-              :class="userRole === 'user' ? 'border-violet-500 bg-violet-50/50 text-violet-900 font-semibold shadow-xs' : 'border-slate-200 bg-white text-slate-700 hover:bg-slate-50'">
-              <input type="radio" value="user" v-model="userRole" class="text-violet-600 focus:ring-violet-500" />
-              <div>
-                <p class="font-bold leading-tight">Usuario Normal</p>
-                <p class="text-[10px] text-slate-400">Responder cuestionarios</p>
-              </div>
-            </label>
-
-            <label class="flex items-center gap-2.5 p-3 rounded-xl border cursor-pointer transition-all text-xs"
-              :class="userRole === 'instructor' ? 'border-violet-500 bg-violet-50/50 text-violet-900 font-semibold shadow-xs' : 'border-slate-200 bg-white text-slate-700 hover:bg-slate-50'">
-              <input type="radio" value="instructor" v-model="userRole" class="text-violet-600 focus:ring-violet-500" />
-              <div>
-                <p class="font-bold leading-tight">Instructor</p>
-                <p class="text-[10px] text-slate-400">Crear lecciones y grupos</p>
-              </div>
-            </label>
-          </div>
-        </div>
 
         <MoleculesInputField label="Contraseña" id="password" required type="password" inputmode="text"
           v-model="password" placeholder="Mínimo 8 caracteres" />
@@ -113,7 +90,6 @@ const authStore = useAuthStore();
 const { loading } = storeToRefs(authStore);
 
 const email = ref("");
-const userRole = ref("user");
 const password = ref("");
 const confirmPassword = ref("");
 const acceptTerms = ref(true);
@@ -134,7 +110,6 @@ const handleSubmit = async () => {
   const result = await authStore.register(
     email.value,
     password.value,
-    userRole.value === "user",
   );
 
   if (result.isSuccess) {

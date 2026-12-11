@@ -1,7 +1,7 @@
 <template>
   <div class="min-h-screen bg-[#f6f8fb] text-slate-800 font-sans flex items-center justify-center p-4 sm:p-6 lg:p-8">
     <div
-      class="w-full max-w-[480px] bg-white rounded-3xl shadow-xl shadow-slate-200/60 border border-slate-100 p-8 sm:p-10 relative">
+      class="w-full max-w-120 bg-white rounded-3xl shadow-xl shadow-slate-200/60 border border-slate-100 p-8 sm:p-10 relative">
       <div class="flex flex-col items-center mb-8">
         <div
           class="w-12 h-12 rounded-2xl bg-violet-600 flex items-center justify-center text-white shadow-md shadow-violet-200 mb-3.5">
@@ -69,21 +69,11 @@ definePageMeta({
 });
 
 const toast = useToast();
-const router = useRouter();
 const authStore = useAuthStore();
 const { accountNotVerified, loading } = storeToRefs(authStore);
 
 const email = ref("");
 const password = ref("");
-
-const getProfilePath = (roleId?: number): string => {
-  if (roleId === 1) return "/admin/profile";
-  if (roleId === 2) return "/manager/profile";
-  if (roleId === 3) return "/instructor/profile";
-  if (roleId === 4) return "/user/profile";
-  return "/login";
-};
-
 
 const handleSubmit = async () => {
   const result = await authStore.login(email.value, password.value);
@@ -98,21 +88,7 @@ const handleSubmit = async () => {
   await authStore.getSession();
   toast.success("¡Inicio de sesión exitoso! Redirigiendo...");
 
-
-  let targetPath = "/login";
-  if (!authStore.authData.fullProfile) {
-    targetPath = getProfilePath(authStore.authData.roleId);
-  } else if (authStore.authData.roleId === 1) {
-    targetPath = "/admin";
-  } else if (authStore.authData.roleId === 2) {
-    targetPath = "/manager"
-  } else if (authStore.authData.roleId === 3) {
-    targetPath = "/instructor"
-  } else if (authStore.authData.roleId === 4) {
-    targetPath = "/user"
-  }
-
-  router.push(targetPath);
+  navigateTo("/profile")
 };
 
 const resendVerification = () => {
