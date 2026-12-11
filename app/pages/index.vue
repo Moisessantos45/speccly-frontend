@@ -69,7 +69,7 @@
         </div>
 
         <div class="lg:col-span-5">
-          <div class="ui-modal-card mx-auto w-full max-w-[420px] p-6 sm:p-7">
+          <div class="ui-modal-card mx-auto w-full max-w-105 p-6 sm:p-7">
             <template v-if="authenticated">
               <div class="space-y-4 text-center">
                 <h2 class="text-base font-semibold text-ink">

@@ -1,169 +1,3 @@
-<script setup lang="ts">
-import { useToast } from "vue-toastification";
-import { MailPlus, RefreshCw, UserCheck, UserX } from "lucide-vue-next";
-
-definePageMeta({
-  layout: "space",
-  requiresAuth: true,
-});
-
-const route = useRoute();
-const toast = useToast();
-const spaceStore = useSpaceStore();
-const workspaceStore = useWorkspaceStore();
-const { currentSpace, membersList, loading } = storeToRefs(spaceStore);
-
-type MemberTab = "all" | "active" | "pending" | "inactive";
-const activeTab = ref<MemberTab>("all");
-const showInviteModal = ref(false);
-const showResendModal = ref(false);
-const resendEmailInput = ref("");
-const memberToToggleStatus = ref<{ member: SpaceMemberItem; nextStatus: number } | null>(null);
-
-const spaceSlug = computed(() =>
-  typeof route.params.space === "string" ? route.params.space : "",
-);
-
-const spaceTitle = computed(
-  () => currentSpace.value?.name || workspaceStore.activeSpace.name,
-);
-
-const activeCount = computed(
-  () => membersList.value.filter((m) => m.statusId === 2).length,
-);
-const pendingCount = computed(
-  () => membersList.value.filter((m) => m.statusId === 1).length,
-);
-const inactiveCount = computed(
-  () => membersList.value.filter((m) => m.statusId === 3).length,
-);
-
-const filteredMembers = computed(() => {
-  const q = workspaceStore.globalSearch.trim().toLowerCase();
-  return membersList.value.filter((m) => {
-    if (activeTab.value === "active" && m.statusId !== 2) return false;
-    if (activeTab.value === "pending" && m.statusId !== 1) return false;
-    if (activeTab.value === "inactive" && m.statusId !== 3) return false;
-    if (q) {
-      return (
-        m.name.toLowerCase().includes(q) || m.email.toLowerCase().includes(q)
-      );
-    }
-    return true;
-  });
-});
-
-const getInitials = (name: string) => {
-  return (
-    name
-      .trim()
-      .split(/\s+/)
-      .slice(0, 2)
-      .map((p) => p[0]?.toUpperCase() ?? "")
-      .join("") || "U"
-  );
-};
-
-const getStatusLabel = (statusId: number) => {
-  return SPACE_STATUS_OPTIONS.find((s) => s.id === statusId)?.label ?? "Pendiente";
-};
-
-const getStatusDotClass = (statusId: number) => {
-  if (statusId === 2) return "bg-tag-emerald-fg";
-  if (statusId === 1) return "bg-tag-yellow-fg";
-  return "bg-ink-faint";
-};
-
-const loadData = async () => {
-  if (!spaceSlug.value) return;
-  await Promise.allSettled([
-    spaceStore.getSpaceBySlug(spaceSlug.value),
-    spaceStore.getSpaceMembers(spaceSlug.value),
-  ]);
-};
-
-const openInviteModal = () => {
-  spaceStore.resetInviteForm();
-  showInviteModal.value = true;
-};
-
-const handleInviteSubmit = async () => {
-  if (!spaceStore.inviteForm.email.trim()) {
-    toast.error("Ingresa un correo electrónico válido.");
-    return;
-  }
-
-  const result = await spaceStore.inviteMember(spaceSlug.value);
-  if (result.isSuccess) {
-    toast.success(result.getValue || "Invitación enviada correctamente.");
-    showInviteModal.value = false;
-  } else {
-    toast.error(result.getError?.msg || "No se pudo invitar al miembro.");
-  }
-};
-
-const handleResend = async (email: string) => {
-  if (!email.trim()) {
-    toast.error("Ingresa el correo del usuario invitado.");
-    return;
-  }
-
-  const result = await spaceStore.resendInvitation(spaceSlug.value, email);
-  if (result.isSuccess) {
-    toast.success(result.getValue || "Invitación reenviada correctamente.");
-    showResendModal.value = false;
-    resendEmailInput.value = "";
-  } else {
-    toast.error(result.getError?.msg || "No se pudo reenviar la invitación.");
-  }
-};
-
-const handleRoleChange = async (member: SpaceMemberItem, value: string | number) => {
-  const newRoleId = Number(value);
-  if (!member.authId || !newRoleId) return;
-
-  const result = await spaceStore.updateMemberRole(
-    spaceSlug.value,
-    member.authId,
-    newRoleId,
-  );
-  if (result.isSuccess) {
-    toast.success(result.getValue || "Rol actualizado correctamente.");
-  } else {
-    toast.error(result.getError?.msg || "No se pudo actualizar el rol.");
-  }
-};
-
-const askStatusChange = (member: SpaceMemberItem, nextStatus: number) => {
-  memberToToggleStatus.value = { member, nextStatus };
-};
-
-const handleConfirmStatusChange = async () => {
-  if (!memberToToggleStatus.value) return;
-  const { member, nextStatus } = memberToToggleStatus.value;
-  if (!member.authId) {
-    toast.error("Este miembro aún no tiene un identificador activo.");
-    memberToToggleStatus.value = null;
-    return;
-  }
-
-  const result = await spaceStore.updateMemberStatus(
-    spaceSlug.value,
-    member.authId,
-    nextStatus,
-  );
-  if (result.isSuccess) {
-    toast.success(result.getValue || "Estado actualizado correctamente.");
-    memberToToggleStatus.value = null;
-  } else {
-    toast.error(result.getError?.msg || "No se pudo actualizar el estado.");
-  }
-};
-
-onMounted(loadData);
-watch(spaceSlug, loadData);
-</script>
-
 <template>
   <section class="ui-workspace-card">
     <div
@@ -241,7 +75,7 @@ watch(spaceSlug, loadData);
     </div>
 
     <div v-else class="overflow-x-auto">
-      <table class="w-full min-w-[700px] border-collapse text-left">
+      <table class="w-full min-w-175 border-collapse text-left">
         <thead>
           <tr class="border-b border-border-subtle text-2xs font-semibold text-ink-muted">
             <th class="px-6 py-3">Integrante</th>
@@ -429,3 +263,169 @@ watch(spaceSlug, loadData);
     </MoleculesBaseModal>
   </section>
 </template>
+
+<script setup lang="ts">
+import { useToast } from "vue-toastification";
+import { MailPlus, RefreshCw, UserCheck, UserX } from "lucide-vue-next";
+
+definePageMeta({
+  layout: "space",
+  requiresAuth: true,
+});
+
+const route = useRoute();
+const toast = useToast();
+const spaceStore = useSpaceStore();
+const workspaceStore = useWorkspaceStore();
+const { currentSpace, membersList, loading } = storeToRefs(spaceStore);
+
+type MemberTab = "all" | "active" | "pending" | "inactive";
+const activeTab = ref<MemberTab>("all");
+const showInviteModal = ref(false);
+const showResendModal = ref(false);
+const resendEmailInput = ref("");
+const memberToToggleStatus = ref<{ member: SpaceMemberItem; nextStatus: number } | null>(null);
+
+const spaceSlug = computed(() =>
+  typeof route.params.space === "string" ? route.params.space : "",
+);
+
+const spaceTitle = computed(
+  () => currentSpace.value?.name || workspaceStore.activeSpace.name,
+);
+
+const activeCount = computed(
+  () => membersList.value.filter((m) => m.statusId === 2).length,
+);
+const pendingCount = computed(
+  () => membersList.value.filter((m) => m.statusId === 1).length,
+);
+const inactiveCount = computed(
+  () => membersList.value.filter((m) => m.statusId === 3).length,
+);
+
+const filteredMembers = computed(() => {
+  const q = workspaceStore.globalSearch.trim().toLowerCase();
+  return membersList.value.filter((m) => {
+    if (activeTab.value === "active" && m.statusId !== 2) return false;
+    if (activeTab.value === "pending" && m.statusId !== 1) return false;
+    if (activeTab.value === "inactive" && m.statusId !== 3) return false;
+    if (q) {
+      return (
+        m.name.toLowerCase().includes(q) || m.email.toLowerCase().includes(q)
+      );
+    }
+    return true;
+  });
+});
+
+const getInitials = (name: string) => {
+  return (
+    name
+      .trim()
+      .split(/\s+/)
+      .slice(0, 2)
+      .map((p) => p[0]?.toUpperCase() ?? "")
+      .join("") || "U"
+  );
+};
+
+const getStatusLabel = (statusId: number) => {
+  return SPACE_STATUS_OPTIONS.find((s) => s.id === statusId)?.label ?? "Pendiente";
+};
+
+const getStatusDotClass = (statusId: number) => {
+  if (statusId === 2) return "bg-tag-emerald-fg";
+  if (statusId === 1) return "bg-tag-yellow-fg";
+  return "bg-ink-faint";
+};
+
+const loadData = async () => {
+  if (!spaceSlug.value) return;
+  await Promise.allSettled([
+    spaceStore.getSpaceBySlug(spaceSlug.value),
+    spaceStore.getSpaceMembers(spaceSlug.value),
+  ]);
+};
+
+const openInviteModal = () => {
+  spaceStore.resetInviteForm();
+  showInviteModal.value = true;
+};
+
+const handleInviteSubmit = async () => {
+  if (!spaceStore.inviteForm.email.trim()) {
+    toast.error("Ingresa un correo electrónico válido.");
+    return;
+  }
+
+  const result = await spaceStore.inviteMember(spaceSlug.value);
+  if (result.isSuccess) {
+    toast.success(result.getValue || "Invitación enviada correctamente.");
+    showInviteModal.value = false;
+  } else {
+    toast.error(result.getError?.msg || "No se pudo invitar al miembro.");
+  }
+};
+
+const handleResend = async (email: string) => {
+  if (!email.trim()) {
+    toast.error("Ingresa el correo del usuario invitado.");
+    return;
+  }
+
+  const result = await spaceStore.resendInvitation(spaceSlug.value, email);
+  if (result.isSuccess) {
+    toast.success(result.getValue || "Invitación reenviada correctamente.");
+    showResendModal.value = false;
+    resendEmailInput.value = "";
+  } else {
+    toast.error(result.getError?.msg || "No se pudo reenviar la invitación.");
+  }
+};
+
+const handleRoleChange = async (member: SpaceMemberItem, value: string | number) => {
+  const newRoleId = Number(value);
+  if (!member.authId || !newRoleId) return;
+
+  const result = await spaceStore.updateMemberRole(
+    spaceSlug.value,
+    member.authId,
+    newRoleId,
+  );
+  if (result.isSuccess) {
+    toast.success(result.getValue || "Rol actualizado correctamente.");
+  } else {
+    toast.error(result.getError?.msg || "No se pudo actualizar el rol.");
+  }
+};
+
+const askStatusChange = (member: SpaceMemberItem, nextStatus: number) => {
+  memberToToggleStatus.value = { member, nextStatus };
+};
+
+const handleConfirmStatusChange = async () => {
+  if (!memberToToggleStatus.value) return;
+  const { member, nextStatus } = memberToToggleStatus.value;
+  if (!member.authId) {
+    toast.error("Este miembro aún no tiene un identificador activo.");
+    memberToToggleStatus.value = null;
+    return;
+  }
+
+  const result = await spaceStore.updateMemberStatus(
+    spaceSlug.value,
+    member.authId,
+    nextStatus,
+  );
+  if (result.isSuccess) {
+    toast.success(result.getValue || "Estado actualizado correctamente.");
+    memberToToggleStatus.value = null;
+  } else {
+    toast.error(result.getError?.msg || "No se pudo actualizar el estado.");
+  }
+};
+
+onMounted(loadData);
+watch(spaceSlug, loadData);
+</script>

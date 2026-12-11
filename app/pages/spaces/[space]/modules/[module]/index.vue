@@ -1,140 +1,3 @@
-<script setup lang="ts">
-import { useToast } from "vue-toastification";
-import { ArrowLeft, Pencil } from "lucide-vue-next";
-
-definePageMeta({
-  layout: "space",
-  requiresAuth: true,
-});
-
-const COLOR_SWATCHES = [
-  "#191919",
-  "#4440f4",
-  "#009c8f",
-  "#0088da",
-  "#00b050",
-  "#c99100",
-  "#f05400",
-  "#e80c28",
-  "#e60084",
-  "#7300ed",
-];
-
-const NAMED_COLORS: Record<string, string> = {
-  indigo: "#4440f4",
-  blue: "#4440f4",
-  esmeralda: "#00b050",
-  emerald: "#00b050",
-  teal: "#009c8f",
-  sky: "#0088da",
-  purple: "#7300ed",
-  pink: "#e60084",
-  red: "#e80c28",
-  orange: "#f05400",
-  yellow: "#c99100",
-  lime: "#35b514",
-};
-
-const route = useRoute();
-const toast = useToast();
-const sectionStore = useSectionStore();
-const { currentSection, statuses, loading } = storeToRefs(sectionStore);
-
-const showEditModal = ref(false);
-
-const spaceSlug = computed(() =>
-  typeof route.params.space === "string" ? route.params.space : "",
-);
-
-const moduleSlug = computed(() =>
-  typeof route.params.module === "string" ? route.params.module : "",
-);
-
-const selectableStatuses = computed<BaseDropdownOption[]>(() =>
-  statuses.value.filter((opt) => opt.id > 0),
-);
-
-const resolvedColor = computed(() => {
-  const c = currentSection.value?.color || "#191919";
-  if (c.startsWith("#")) return c;
-  return NAMED_COLORS[c.toLowerCase()] || "#191919";
-});
-
-const loadSection = async () => {
-  if (!moduleSlug.value) return;
-  const cached = sectionStore.sectionsList.find(
-    (s) => s.slug === moduleSlug.value || String(s.id) === moduleSlug.value,
-  );
-  if (cached) {
-    sectionStore.currentSection = {
-      id: cached.id,
-      slug: cached.slug,
-      spaceId: cached.spaceId,
-      statusId: cached.statusId,
-      name: cached.name,
-      description: cached.description,
-      position: cached.position,
-      color: cached.color,
-      progress: cached.progress,
-      totalTasks: cached.totalTasks,
-      createdAt: cached.createdAt,
-      updatedAt: cached.updatedAt,
-    };
-    sectionStore.assignFormFromSection(cached);
-  }
-
-  await Promise.allSettled([
-    sectionStore.getSectionStatuses(),
-    sectionStore.getSectionBySlug(moduleSlug.value),
-  ]);
-};
-
-const openEditModal = () => {
-  if (!currentSection.value) return;
-  sectionStore.assignFormFromSection(currentSection.value);
-  showEditModal.value = true;
-};
-
-const handleUpdateSection = async () => {
-  if (!currentSection.value) return;
-  if (!sectionStore.formData.name.trim()) {
-    toast.error("El nombre del módulo es obligatorio.");
-    return;
-  }
-
-  const result = await sectionStore.update(
-    currentSection.value.id,
-    spaceSlug.value,
-  );
-  if (result.isSuccess) {
-    toast.success(result.getValue || "Módulo actualizado correctamente.");
-    showEditModal.value = false;
-  } else {
-    toast.error(result.getError?.msg || "No se pudo actualizar el módulo.");
-  }
-};
-
-const handleStatusChange = async (value: string | number) => {
-  if (!currentSection.value) return;
-  const newStatusId = Number(value);
-  if (!newStatusId || newStatusId === currentSection.value.statusId) return;
-
-  const result = await sectionStore.updateStatus(
-    currentSection.value.id,
-    newStatusId,
-    spaceSlug.value,
-  );
-  if (result.isSuccess) {
-    toast.success(result.getValue || "Estado actualizado correctamente.");
-  } else {
-    toast.error(result.getError?.msg || "No se pudo cambiar el estado.");
-  }
-};
-
-onMounted(loadSection);
-watch(moduleSlug, loadSection);
-</script>
-
 <template>
   <section class="ui-workspace-card">
     <div
@@ -155,7 +18,9 @@ watch(moduleSlug, loadSection);
               class="size-2.5 shrink-0 rounded-full"
               :style="{ backgroundColor: resolvedColor }"
             />
-            <h1 class="truncate text-base font-semibold tracking-tight text-ink">
+            <h1
+              class="truncate text-base font-semibold tracking-tight text-ink"
+            >
               {{ currentSection?.name || "Módulo" }}
             </h1>
           </div>
@@ -169,10 +34,7 @@ watch(moduleSlug, loadSection);
       </div>
 
       <div class="flex flex-wrap items-center gap-3">
-        <div
-          v-if="currentSection && selectableStatuses.length"
-          class="w-36"
-        >
+        <div v-if="currentSection && selectableStatuses.length" class="w-36">
           <AtomsDynamicDropdown
             :model-value="currentSection.statusId"
             :options="selectableStatuses"
@@ -291,3 +153,110 @@ watch(moduleSlug, loadSection);
     </MoleculesBaseModal>
   </section>
 </template>
+
+<script setup lang="ts">
+import { useToast } from "vue-toastification";
+import { ArrowLeft, Pencil } from "lucide-vue-next";
+
+definePageMeta({
+  layout: "space",
+  requiresAuth: true,
+});
+
+const route = useRoute();
+const toast = useToast();
+const sectionStore = useSectionStore();
+const { currentSection, statuses, loading } = storeToRefs(sectionStore);
+
+const showEditModal = ref(false);
+
+const spaceSlug = computed(() =>
+  typeof route.params.space === "string" ? route.params.space : "",
+);
+
+const moduleSlug = computed(() =>
+  typeof route.params.module === "string" ? route.params.module : "",
+);
+
+const selectableStatuses = computed<BaseDropdownOption[]>(() =>
+  statuses.value.filter((opt) => opt.id > 0),
+);
+
+const resolvedColor = computed(() => {
+  const c = currentSection.value?.color || "#191919";
+  if (c.startsWith("#")) return c;
+  return NAMED_COLORS[c.toLowerCase()] || "#191919";
+});
+
+const loadSection = async () => {
+  if (!moduleSlug.value) return;
+  const cached = sectionStore.sectionsList.find(
+    (s) => s.slug === moduleSlug.value || String(s.id) === moduleSlug.value,
+  );
+  if (cached) {
+    sectionStore.currentSection = {
+      id: cached.id,
+      slug: cached.slug,
+      spaceId: cached.spaceId,
+      statusId: cached.statusId,
+      name: cached.name,
+      description: cached.description,
+      position: cached.position,
+      color: cached.color,
+      progress: cached.progress,
+      totalTasks: cached.totalTasks,
+    };
+    sectionStore.assignFormFromSection(cached);
+  }
+
+  await Promise.allSettled([
+    sectionStore.getSectionStatuses(),
+    sectionStore.getSectionBySlug(moduleSlug.value),
+  ]);
+};
+
+const openEditModal = () => {
+  if (!currentSection.value) return;
+  sectionStore.assignFormFromSection(currentSection.value);
+  showEditModal.value = true;
+};
+
+const handleUpdateSection = async () => {
+  if (!currentSection.value) return;
+  if (!sectionStore.formData.name.trim()) {
+    toast.error("El nombre del módulo es obligatorio.");
+    return;
+  }
+
+  const result = await sectionStore.update(
+    currentSection.value.id,
+    spaceSlug.value,
+  );
+  if (result.isSuccess) {
+    toast.success(result.getValue || "Módulo actualizado correctamente.");
+    showEditModal.value = false;
+  } else {
+    toast.error(result.getError?.msg || "No se pudo actualizar el módulo.");
+  }
+};
+
+const handleStatusChange = async (value: string | number) => {
+  if (!currentSection.value) return;
+  const newStatusId = Number(value);
+  if (!newStatusId || newStatusId === currentSection.value.statusId) return;
+
+  const result = await sectionStore.updateStatus(
+    currentSection.value.id,
+    newStatusId,
+    spaceSlug.value,
+  );
+  if (result.isSuccess) {
+    toast.success(result.getValue || "Estado actualizado correctamente.");
+  } else {
+    toast.error(result.getError?.msg || "No se pudo cambiar el estado.");
+  }
+};
+
+onMounted(loadSection);
+watch(moduleSlug, loadSection);
+</script>

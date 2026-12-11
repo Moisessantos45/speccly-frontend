@@ -105,7 +105,7 @@ async function handleLogout() {
     </header>
 
     <main class="flex flex-1 flex-col px-4 py-8 sm:px-8 lg:py-12">
-      <div class="mx-auto flex w-full max-w-[1120px] flex-1 flex-col">
+      <div class="mx-auto flex w-full max-w-280 flex-1 flex-col">
         <slot />
       </div>
     </main>
@@ -113,9 +113,7 @@ async function handleLogout() {
     <footer
       class="flex h-footer shrink-0 items-center justify-center border-t border-border bg-canvas px-4"
     >
-      <span class="text-xs font-medium text-ink-muted">
-        © 2026 Speccly
-      </span>
+      <span class="text-xs font-medium text-ink-muted"> © 2026 Speccly </span>
     </footer>
   </div>
 </template>
