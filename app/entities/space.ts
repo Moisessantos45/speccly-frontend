@@ -5,6 +5,7 @@ interface Space {
   name: string;
   description: string;
   color: string;
+  ownerName: string;
   totalSections: number;
   totalMembers: number;
   totalTasks: number;

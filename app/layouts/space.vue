@@ -9,7 +9,7 @@
     <aside
       class="fixed inset-y-0 left-0 z-40 flex flex-col justify-between border-r border-border bg-canvas px-3 py-3 transition-all duration-200 lg:sticky lg:top-0 lg:h-screen"
       :class="[
-        store.sidebarCollapsed ? 'lg:w-[76px]' : 'w-sidebar',
+        store.sidebarCollapsed ? 'lg:w-19' : 'w-sidebar',
         store.mobileSidebarOpen
           ? 'translate-x-0'
           : '-translate-x-full lg:translate-x-0',
@@ -262,7 +262,7 @@
       </header>
 
       <main class="flex-1 p-4 sm:p-6 lg:p-8">
-        <div class="mx-auto max-w-[1320px]">
+        <div class="mx-auto max-w-330">
           <slot />
         </div>
       </main>

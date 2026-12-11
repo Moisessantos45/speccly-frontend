@@ -320,5 +320,4 @@ const stats = computed(() => [
   { label: "Por revisar", value: store.pendingReviewCount },
   { label: "Aprobadas", value: approvedCount.value },
 ]);
-
 </script>

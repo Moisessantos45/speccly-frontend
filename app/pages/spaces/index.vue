@@ -110,6 +110,9 @@
             <span>{{ space.totalSections }} módulos</span>
             <span>·</span>
             <span>{{ space.totalTasks }} tareas</span>
+            <span class="text-ink-muted">
+             Creado por: {{ space.ownerName }}
+            </span>
           </div>
 
           <div class="flex items-center -space-x-1.5">
@@ -181,7 +184,9 @@
     <MoleculesBaseModal
       :hidden="showModal"
       :title="editingId ? 'Editar Space' : 'Nuevo Space'"
-      :confirm-label="loading ? 'Guardando...' : editingId ? 'Guardar cambios' : 'Crear Space'"
+      :confirm-label="
+        loading ? 'Guardando...' : editingId ? 'Guardar cambios' : 'Crear Space'
+      "
       :disabled="loading"
       width="420px"
       @cancel="closeModal"
@@ -198,7 +203,9 @@
         />
 
         <div>
-          <label class="mb-1.5 block px-1 text-xs font-medium text-ink-secondary">
+          <label
+            class="mb-1.5 block px-1 text-xs font-medium text-ink-secondary"
+          >
             Tipo de Space
           </label>
           <AtomsDynamicDropdown
@@ -275,10 +282,14 @@
       <div class="space-y-2 text-xs leading-relaxed text-ink-secondary">
         <p>
           ¿Seguro que deseas desactivar el Space
-          <strong class="font-semibold text-ink">{{ spaceToDeactivate?.name }}</strong>?
+          <strong class="font-semibold text-ink">{{
+            spaceToDeactivate?.name
+          }}</strong
+          >?
         </p>
         <p class="text-ink-muted">
-          Dejará de aparecer en tu lista activa y para los miembros del equipo. Solo el dueño puede realizar esta acción.
+          Dejará de aparecer en tu lista activa y para los miembros del equipo.
+          Solo el dueño puede realizar esta acción.
         </p>
       </div>
     </MoleculesBaseModal>
@@ -293,19 +304,6 @@ definePageMeta({
   layout: "default",
   requiresAuth: true,
 });
-
-const COLOR_SWATCHES = [
-  "#191919",
-  "#4440f4",
-  "#009c8f",
-  "#0088da",
-  "#00b050",
-  "#c99100",
-  "#f05400",
-  "#e80c28",
-  "#e60084",
-  "#7300ed",
-];
 
 const toast = useToast();
 const route = useRoute();

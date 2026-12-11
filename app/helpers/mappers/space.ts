@@ -6,6 +6,7 @@ const mapperSpace = (data: Record<string, unknown>): Space => {
     description: getString(data.description),
     spaceTypeId: getNumber(data.space_type_id),
     color: getString(data.color),
+    ownerName: getString(data.owner_name),
     totalSections: getNumber(data.total_sections),
     totalMembers: getNumber(data.total_members),
     totalTasks: getNumber(data.total_tasks),
