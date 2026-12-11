@@ -366,7 +366,13 @@ const loadCurrentSpace = async (slug: string) => {
   const cached = spaceStore.spacesList.find((s) => s.slug === slug);
   if (cached) {
     spaceStore.currentSpace = cached;
-    Object.assign(spaceStore.formData, structuredClone(cached));
+    Object.assign(spaceStore.formData, {
+      id: cached.id,
+      name: cached.name,
+      description: cached.description,
+      spaceTypeId: cached.spaceTypeId,
+      color: cached.color,
+    });
   }
   await spaceStore.getSpaceBySlug(slug);
 };

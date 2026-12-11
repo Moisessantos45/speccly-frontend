@@ -123,7 +123,7 @@
               <NuxtLink
                 v-for="mod in store.activeSpaceModules"
                 :key="mod.id"
-                :to="`/spaces/${slug}/tasks?module=${mod.id}`"
+                :to="`/spaces/${slug}/modules/${mod.id}`"
                 class="rounded-2xl border border-border bg-canvas p-4 transition-colors hover:bg-surface"
               >
                 <div class="flex items-center justify-between gap-2">

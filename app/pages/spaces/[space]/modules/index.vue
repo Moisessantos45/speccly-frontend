@@ -30,7 +30,7 @@ const filteredModules = computed(() => {
   return store.activeSpaceModules.filter(
     (m) =>
       m.name.toLowerCase().includes(q) ||
-      m.description.toLowerCase().includes(q)
+      m.description.toLowerCase().includes(q),
   );
 });
 
@@ -80,10 +80,11 @@ function getModuleStats(moduleId: string) {
       </div>
 
       <div v-else class="grid grid-cols-1 gap-4 md:grid-cols-2 xl:grid-cols-3">
-        <article
+        <NuxtLink
           v-for="mod in filteredModules"
           :key="mod.id"
-          class="flex flex-col justify-between rounded-2xl border border-border bg-canvas p-5 transition-colors hover:bg-surface"
+          :to="`${basePath}/modules/${mod.id}`"
+          class="group flex flex-col justify-between rounded-2xl border border-border bg-canvas p-5 transition-colors hover:border-ink-muted/40 hover:bg-surface"
         >
           <div>
             <div class="flex items-center justify-between gap-3">
@@ -137,15 +138,14 @@ function getModuleStats(moduleId: string) {
               </span>
             </div>
 
-            <NuxtLink
-              :to="`${basePath}/tasks?module=${mod.id}`"
-              class="ui-btn-secondary h-8 px-3.5 text-2xs font-semibold"
+            <span
+              class="inline-flex items-center gap-1 text-2xs font-semibold text-ink-secondary transition-colors group-hover:text-ink"
             >
-              Ver tareas
+              Abrir
               <ArrowRight class="size-3" :stroke-width="1.75" />
-            </NuxtLink>
+            </span>
           </div>
-        </article>
+        </NuxtLink>
       </div>
     </div>
   </section>
