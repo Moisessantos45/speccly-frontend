@@ -1,69 +1,3 @@
-<script setup lang="ts">
-import {
-  Calendar,
-  ChevronDown,
-  Clock,
-  FolderKanban,
-  MapPin,
-  Users,
-  X,
-} from "lucide-vue-next";
-
-const store = useWorkspaceStore();
-
-const title = ref("");
-const color = ref<TagColor>("emerald");
-const moduleId = ref("");
-const assigneeId = ref("");
-const dueDate = ref("2026-12-08");
-const startTime = ref("10:00");
-const endTime = ref("11:30");
-const priority = ref<TaskPriority>("medium");
-const status = ref<TaskStatus>("todo");
-const location = ref("");
-const description = ref("");
-const showColorPicker = ref(false);
-
-watch(
-  () => store.showNewTaskModal,
-  (open) => {
-    if (open) {
-      title.value = "";
-      color.value = "emerald";
-      moduleId.value =
-        store.newTaskPreset.moduleId || store.activeSpaceModules[0]?.id || "";
-      assigneeId.value = store.activeSpaceMembers[0]?.id || store.currentUserId;
-      dueDate.value = store.newTaskPreset.dueDate || "2026-12-08";
-      startTime.value = store.newTaskPreset.startTime || "10:00";
-      const startHour = Number(startTime.value.split(":")[0] || 10);
-      endTime.value = `${String(Math.min(startHour + 1, 20)).padStart(2, "0")}:00`;
-      priority.value = "medium";
-      status.value = "todo";
-      location.value = "";
-      description.value = "";
-      showColorPicker.value = false;
-    }
-  }
-);
-
-function handleSubmit() {
-  if (!title.value.trim()) return;
-  store.createTask({
-    title: title.value,
-    description: description.value,
-    moduleId: moduleId.value,
-    color: color.value,
-    status: status.value,
-    priority: priority.value,
-    assigneeId: assigneeId.value,
-    dueDate: dueDate.value,
-    startTime: startTime.value,
-    endTime: endTime.value,
-    location: location.value,
-  });
-}
-</script>
-
 <template>
   <Teleport to="body">
     <Transition
@@ -80,7 +14,7 @@ function handleSubmit() {
         @click.self="store.showNewTaskModal = false"
       >
         <div
-          class="ui-modal-card w-full max-w-[360px] p-5"
+          class="ui-modal-card w-full max-w-90 p-5"
           role="dialog"
           aria-modal="true"
           aria-label="Nueva Tarea"
@@ -151,30 +85,6 @@ function handleSubmit() {
                   <span class="truncate">{{ TAG_STYLES[c].label }}</span>
                 </button>
               </div>
-            </div>
-
-            <div class="relative flex items-center">
-              <FolderKanban
-                class="pointer-events-none absolute left-3.5 size-4 text-ink-secondary"
-                :stroke-width="1.75"
-              />
-              <select
-                v-model="moduleId"
-                class="ui-input-pill appearance-none pl-10 pr-8"
-              >
-                <option
-                  v-for="mod in store.activeSpaceModules"
-                  :key="mod.id"
-                  :value="mod.id"
-                  class="bg-surface text-ink"
-                >
-                  Módulo: {{ mod.name }}
-                </option>
-              </select>
-              <ChevronDown
-                class="pointer-events-none absolute right-3.5 size-3.5 text-ink-muted"
-                :stroke-width="1.75"
-              />
             </div>
 
             <div class="relative flex items-center">
@@ -297,3 +207,68 @@ function handleSubmit() {
     </Transition>
   </Teleport>
 </template>
+
+<script setup lang="ts">
+import {
+  Calendar,
+  ChevronDown,
+  Clock,
+  MapPin,
+  Users,
+  X,
+} from "lucide-vue-next";
+
+const store = useWorkspaceStore();
+
+const title = ref("");
+const color = ref<TagColor>("emerald");
+const moduleId = ref("");
+const assigneeId = ref("");
+const dueDate = ref("2026-12-08");
+const startTime = ref("10:00");
+const endTime = ref("11:30");
+const priority = ref<TaskPriority>("low");
+const status = ref<TaskStatus>("todo");
+const location = ref("");
+const description = ref("");
+const showColorPicker = ref(false);
+
+watch(
+  () => store.showNewTaskModal,
+  (open) => {
+    if (open) {
+      title.value = "";
+      color.value = "emerald";
+      moduleId.value =
+        store.newTaskPreset.moduleId || store.activeSpaceModules[0]?.id || "";
+      assigneeId.value = store.activeSpaceMembers[0]?.id || store.currentUserId;
+      dueDate.value = store.newTaskPreset.dueDate || "2026-12-08";
+      startTime.value = store.newTaskPreset.startTime || "10:00";
+      const startHour = Number(startTime.value.split(":")[0] || 10);
+      endTime.value = `${String(Math.min(startHour + 1, 20)).padStart(2, "0")}:00`;
+      priority.value = "low";
+      status.value = "todo";
+      location.value = "";
+      description.value = "";
+      showColorPicker.value = false;
+    }
+  }
+);
+
+function handleSubmit() {
+  if (!title.value.trim()) return;
+  store.createTask({
+    title: title.value,
+    description: description.value,
+    moduleId: moduleId.value,
+    color: color.value,
+    status: status.value,
+    priority: priority.value,
+    assigneeId: assigneeId.value,
+    dueDate: dueDate.value,
+    startTime: startTime.value,
+    endTime: endTime.value,
+    location: location.value,
+  });
+}
+</script>

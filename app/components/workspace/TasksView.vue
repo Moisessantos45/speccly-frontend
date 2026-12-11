@@ -1,172 +1,3 @@
-<script setup lang="ts">
-import { ChevronDown, Plus, RotateCcw } from "lucide-vue-next";
-
-const props = withDefaults(
-  defineProps<{
-    moduleId?: string;
-    title?: string;
-    embedded?: boolean;
-  }>(),
-  {
-    moduleId: undefined,
-    title: "Tareas",
-    embedded: false,
-  },
-);
-
-const route = useRoute();
-const store = useWorkspaceStore();
-
-type ScopeFilter = "all" | "mine" | "review";
-type ViewStyle = "list" | "board";
-
-const viewStyle = ref<ViewStyle>("list");
-const scopeFilter = ref<ScopeFilter>("all");
-const memberFilter = ref<string>("all");
-const statusFilter = ref<TaskStatus | "all">("all");
-const moduleFilter = ref<string>(props.moduleId || "all");
-
-const boardStatuses: TaskStatus[] = [
-  "todo",
-  "in_progress",
-  "in_review",
-  "changes_requested",
-  "approved",
-];
-
-const isModuleLocked = computed(() => Boolean(props.moduleId));
-
-const activeModuleId = computed(() =>
-  props.moduleId ? props.moduleId : moduleFilter.value,
-);
-
-const baseTasks = computed(() => {
-  if (!props.moduleId) return store.activeSpaceTasks;
-  return store.activeSpaceTasks.filter((t) => t.moduleId === props.moduleId);
-});
-
-const myTasksCount = computed(
-  () => baseTasks.value.filter((t) => t.assigneeId === store.currentUserId).length,
-);
-
-const reviewTasksCount = computed(
-  () =>
-    baseTasks.value.filter(
-      (t) => t.status === "in_review" || t.status === "changes_requested",
-    ).length,
-);
-
-function syncFromQuery() {
-  if (!props.moduleId && typeof route.query.module === "string") {
-    moduleFilter.value = route.query.module;
-  }
-  if (typeof route.query.member === "string") {
-    memberFilter.value = route.query.member;
-    scopeFilter.value = "all";
-  }
-  if (
-    route.query.scope === "all" ||
-    route.query.scope === "mine" ||
-    route.query.scope === "review"
-  ) {
-    scopeFilter.value = route.query.scope;
-  }
-}
-
-onMounted(syncFromQuery);
-watch(() => route.query, syncFromQuery);
-
-watch(
-  () => props.moduleId,
-  (val) => {
-    moduleFilter.value = val || "all";
-  },
-);
-
-watch(
-  () => store.activeSpaceId,
-  () => {
-    if (!props.moduleId) moduleFilter.value = "all";
-    memberFilter.value = "all";
-  },
-);
-
-const hasActiveFilters = computed(
-  () =>
-    scopeFilter.value !== "all" ||
-    memberFilter.value !== "all" ||
-    statusFilter.value !== "all" ||
-    (!isModuleLocked.value && moduleFilter.value !== "all") ||
-    store.globalSearch.trim().length > 0,
-);
-
-function resetFilters() {
-  scopeFilter.value = "all";
-  memberFilter.value = "all";
-  statusFilter.value = "all";
-  if (!isModuleLocked.value) moduleFilter.value = "all";
-  store.globalSearch = "";
-}
-
-const filteredTasks = computed(() => {
-  const q = store.globalSearch.trim().toLowerCase();
-
-  return baseTasks.value.filter((task) => {
-    if (scopeFilter.value === "mine" && task.assigneeId !== store.currentUserId) {
-      return false;
-    }
-    if (
-      scopeFilter.value === "review" &&
-      task.status !== "in_review" &&
-      task.status !== "changes_requested"
-    ) {
-      return false;
-    }
-    if (memberFilter.value !== "all" && task.assigneeId !== memberFilter.value) {
-      return false;
-    }
-    if (statusFilter.value !== "all" && task.status !== statusFilter.value) {
-      return false;
-    }
-    if (activeModuleId.value !== "all" && task.moduleId !== activeModuleId.value) {
-      return false;
-    }
-    if (q) {
-      const modName = store.getModuleById(task.moduleId)?.name.toLowerCase() ?? "";
-      const memberName = store.getMemberById(task.assigneeId)?.name.toLowerCase() ?? "";
-      return (
-        task.title.toLowerCase().includes(q) ||
-        task.description.toLowerCase().includes(q) ||
-        modName.includes(q) ||
-        memberName.includes(q)
-      );
-    }
-    return true;
-  });
-});
-
-function selectScope(sc: ScopeFilter) {
-  scopeFilter.value = sc;
-  if (sc === "mine") memberFilter.value = "all";
-}
-
-function onMemberFilterChange() {
-  if (memberFilter.value !== "all" && scopeFilter.value === "mine") {
-    scopeFilter.value = "all";
-  }
-}
-
-function tasksForColumn(status: TaskStatus) {
-  return filteredTasks.value.filter((t) => t.status === status);
-}
-
-function openCreateTask() {
-  store.openNewTaskModal({
-    moduleId: activeModuleId.value !== "all" ? activeModuleId.value : undefined,
-  });
-}
-</script>
-
 <template>
   <section :class="embedded ? '' : 'ui-workspace-card'">
     <div
@@ -358,7 +189,7 @@ function openCreateTask() {
       </div>
 
       <div v-else class="overflow-x-auto">
-        <table class="w-full min-w-[740px] border-collapse text-left">
+        <table class="w-full min-w-185 border-collapse text-left">
           <thead>
             <tr
               class="border-b border-border-subtle text-2xs font-semibold text-ink-muted"
@@ -411,7 +242,7 @@ function openCreateTask() {
                   />
                   <select
                     :value="task.assigneeId"
-                    class="max-w-[140px] cursor-pointer truncate rounded-full border border-transparent bg-transparent py-1 pr-2 text-xs font-medium text-ink-secondary hover:border-border hover:bg-surface hover:px-2 hover:text-ink focus:outline-none"
+                    class="max-w-35 cursor-pointer truncate rounded-full border border-transparent bg-transparent py-1 pr-2 text-xs font-medium text-ink-secondary hover:border-border hover:bg-surface hover:px-2 hover:text-ink focus:outline-none"
                     title="Reasignar colaborador"
                     @change="
                       store.updateTaskAssignee(
@@ -470,7 +301,7 @@ function openCreateTask() {
     </div>
 
     <div v-else class="overflow-x-auto p-6">
-      <div class="grid min-w-[1000px] grid-cols-5 gap-4">
+      <div class="grid min-w-250 grid-cols-5 gap-4">
         <div
           v-for="colStatus in boardStatuses"
           :key="colStatus"
@@ -533,3 +364,172 @@ function openCreateTask() {
     </div>
   </section>
 </template>
+
+<script setup lang="ts">
+import { ChevronDown, Plus, RotateCcw } from "lucide-vue-next";
+
+const props = withDefaults(
+  defineProps<{
+    moduleId?: string;
+    title?: string;
+    embedded?: boolean;
+  }>(),
+  {
+    moduleId: undefined,
+    title: "Tareas",
+    embedded: false,
+  },
+);
+
+const route = useRoute();
+const store = useWorkspaceStore();
+
+type ScopeFilter = "all" | "mine" | "review";
+type ViewStyle = "list" | "board";
+
+const viewStyle = ref<ViewStyle>("list");
+const scopeFilter = ref<ScopeFilter>("all");
+const memberFilter = ref<string>("all");
+const statusFilter = ref<TaskStatus | "all">("all");
+const moduleFilter = ref<string>(props.moduleId || "all");
+
+const boardStatuses: TaskStatus[] = [
+  "todo",
+  "in_progress",
+  "in_review",
+  "changes_requested",
+  "approved",
+];
+
+const isModuleLocked = computed(() => Boolean(props.moduleId));
+
+const activeModuleId = computed(() =>
+  props.moduleId ? props.moduleId : moduleFilter.value,
+);
+
+const baseTasks = computed(() => {
+  if (!props.moduleId) return store.activeSpaceTasks;
+  return store.activeSpaceTasks.filter((t) => t.moduleId === props.moduleId);
+});
+
+const myTasksCount = computed(
+  () => baseTasks.value.filter((t) => t.assigneeId === store.currentUserId).length,
+);
+
+const reviewTasksCount = computed(
+  () =>
+    baseTasks.value.filter(
+      (t) => t.status === "in_review" || t.status === "changes_requested",
+    ).length,
+);
+
+function syncFromQuery() {
+  if (!props.moduleId && typeof route.query.module === "string") {
+    moduleFilter.value = route.query.module;
+  }
+  if (typeof route.query.member === "string") {
+    memberFilter.value = route.query.member;
+    scopeFilter.value = "all";
+  }
+  if (
+    route.query.scope === "all" ||
+    route.query.scope === "mine" ||
+    route.query.scope === "review"
+  ) {
+    scopeFilter.value = route.query.scope;
+  }
+}
+
+onMounted(syncFromQuery);
+watch(() => route.query, syncFromQuery);
+
+watch(
+  () => props.moduleId,
+  (val) => {
+    moduleFilter.value = val || "all";
+  },
+);
+
+watch(
+  () => store.activeSpaceId,
+  () => {
+    if (!props.moduleId) moduleFilter.value = "all";
+    memberFilter.value = "all";
+  },
+);
+
+const hasActiveFilters = computed(
+  () =>
+    scopeFilter.value !== "all" ||
+    memberFilter.value !== "all" ||
+    statusFilter.value !== "all" ||
+    (!isModuleLocked.value && moduleFilter.value !== "all") ||
+    store.globalSearch.trim().length > 0,
+);
+
+function resetFilters() {
+  scopeFilter.value = "all";
+  memberFilter.value = "all";
+  statusFilter.value = "all";
+  if (!isModuleLocked.value) moduleFilter.value = "all";
+  store.globalSearch = "";
+}
+
+const filteredTasks = computed(() => {
+  const q = store.globalSearch.trim().toLowerCase();
+
+  return baseTasks.value.filter((task) => {
+    if (scopeFilter.value === "mine" && task.assigneeId !== store.currentUserId) {
+      return false;
+    }
+    if (
+      scopeFilter.value === "review" &&
+      task.status !== "in_review" &&
+      task.status !== "changes_requested"
+    ) {
+      return false;
+    }
+    if (memberFilter.value !== "all" && task.assigneeId !== memberFilter.value) {
+      return false;
+    }
+    if (statusFilter.value !== "all" && task.status !== statusFilter.value) {
+      return false;
+    }
+    if (activeModuleId.value !== "all" && task.moduleId !== activeModuleId.value) {
+      return false;
+    }
+    if (q) {
+      const modName = store.getModuleById(task.moduleId)?.name.toLowerCase() ?? "";
+      const memberName = store.getMemberById(task.assigneeId)?.name.toLowerCase() ?? "";
+      return (
+        task.title.toLowerCase().includes(q) ||
+        task.description.toLowerCase().includes(q) ||
+        modName.includes(q) ||
+        memberName.includes(q)
+      );
+    }
+    return true;
+  });
+});
+
+function selectScope(sc: ScopeFilter) {
+  scopeFilter.value = sc;
+  if (sc === "mine") memberFilter.value = "all";
+}
+
+function onMemberFilterChange() {
+  if (memberFilter.value !== "all" && scopeFilter.value === "mine") {
+    scopeFilter.value = "all";
+  }
+}
+
+function tasksForColumn(status: TaskStatus) {
+  return filteredTasks.value.filter((t) => t.status === status);
+}
+
+function openCreateTask() {
+  store.openNewTaskModal({
+    moduleId: activeModuleId.value !== "all" ? activeModuleId.value : undefined,
+  });
+}
+</script>
