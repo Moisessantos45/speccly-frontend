@@ -6,4 +6,4 @@ interface DropdownOption {
   textClass?: string
 }
 
-export {type DropdownOption }
+export type{ DropdownOption }

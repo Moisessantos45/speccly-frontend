@@ -2,31 +2,36 @@
   <div class="relative w-full text-left">
     <button
       ref="buttonRef"
-      @click="toggleDropdown"
       type="button"
       :disabled="disabled"
       :class="[
-        'w-full inline-flex items-center justify-between gap-2 px-3 py-2 text-xs font-medium border border-console-border bg-console-surface text-console-text transition-all duration-150 font-inter',
+        'inline-flex h-10 w-full items-center justify-between gap-2 border border-border bg-surface px-4 text-xs font-medium text-ink transition-all duration-150',
         roundedClass,
         disabled
-          ? 'opacity-50 cursor-not-allowed'
-          : 'cursor-pointer hover:border-console-border-strong hover:bg-console-bg/60',
+          ? 'cursor-not-allowed opacity-50'
+          : 'cursor-pointer hover:bg-surface-subtle',
         currentOption?.buttonClass || '',
       ]"
+      @click="toggleDropdown"
     >
-      <span class="inline-flex items-center gap-2 min-w-0 truncate">
-        <component :is="icon" v-if="icon" :size="13" class="shrink-0" />
+      <span class="inline-flex min-w-0 items-center gap-2 truncate">
+        <component :is="icon" v-if="icon" :size="14" class="shrink-0 text-ink-secondary" />
         <span
           v-else-if="currentOption?.dotClass"
-          class="w-1.5 h-1.5 rounded-full shrink-0"
+          class="size-2 shrink-0 rounded-full"
           :class="currentOption.dotClass"
-        ></span>
-        <span class="truncate">{{ currentOption?.label || defaultLabel }}</span>
+        />
+        <span
+          class="truncate"
+          :class="currentOption ? 'text-ink' : 'text-ink-muted'"
+        >
+          {{ currentOption?.label || defaultLabel }}
+        </span>
       </span>
 
       <ChevronDown
-        :size="13"
-        class="text-console-faint shrink-0 transition-transform duration-150"
+        :size="14"
+        class="shrink-0 text-ink-muted transition-transform duration-150"
         :class="{ 'rotate-180': isOpen }"
       />
     </button>
@@ -34,32 +39,32 @@
     <Teleport to="body">
       <div
         v-if="isOpen"
-        class="fixed inset-0 z-40"
+        class="fixed inset-0 z-50"
         @click="isOpen = false"
-      ></div>
+      />
 
       <div
         v-if="isOpen"
-        class="fixed mt-1.5 min-w-32 bg-console-surface border border-console-border rounded-xl shadow-lg py-1.5 z-50 animate-fade-in overflow-hidden font-inter"
+        class="fixed z-50 mt-1.5 min-w-36 overflow-hidden rounded-2xl border border-border bg-surface p-1.5 shadow-ui-modal"
         :style="dropdownStyle"
       >
         <button
           v-for="option in options"
           :key="option.id"
           type="button"
-          @click="selectOption(option)"
-          class="w-full text-left px-3 py-2 text-xs hover:bg-console-bg transition-colors flex items-center gap-2"
+          class="flex w-full items-center gap-2 rounded-full px-3 py-2 text-left text-xs transition-colors"
           :class="
             modelValue === option.id
-              ? 'bg-console-primary-soft text-console-primary font-semibold'
-              : 'text-console-text font-medium'
+              ? 'bg-surface-subtle font-semibold text-ink'
+              : 'font-medium text-ink-secondary hover:bg-surface-subtle hover:text-ink'
           "
+          @click="selectOption(option)"
         >
           <span
             v-if="option.dotClass"
-            class="w-1.5 h-1.5 rounded-full shrink-0"
+            class="size-2 shrink-0 rounded-full"
             :class="option.dotClass"
-          ></span>
+          />
           <span :class="option.textClass || ''">{{ option.label }}</span>
         </button>
       </div>
@@ -68,9 +73,8 @@
 </template>
 
 <script setup lang="ts">
-import { ref, computed, type Component } from "vue";
+import type { Component } from "vue";
 import { ChevronDown } from "lucide-vue-next";
-import type { DropdownOption } from "@/entities/index";
 
 const props = withDefaults(
   defineProps<{
@@ -86,7 +90,7 @@ const props = withDefaults(
     defaultLabel: "Seleccionar...",
     disabled: false,
     align: "left",
-    roundedClass: "rounded-lg",
+    roundedClass: "rounded-full",
   },
 );
 

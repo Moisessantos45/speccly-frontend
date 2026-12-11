@@ -27,5 +27,5 @@ logs
 graphify-out/
 .agents/
 ui/
-
+api/
 .env
