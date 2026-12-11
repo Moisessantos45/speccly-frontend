@@ -1,16 +1,17 @@
 <template>
-  <section class="ui-workspace-card mx-auto max-w-3xl">
+  <section class="ui-workspace-card mx-auto w-full lg:w-9/12">
     <div
       class="flex flex-wrap items-center justify-between gap-4 border-b border-border px-6 py-4"
     >
       <div class="flex items-center gap-3">
-        <NuxtLink
-          to="/spaces"
+        <button
+          type="button"
+          @click="goBack"
           class="ui-btn-secondary size-8 p-0 text-ink-secondary hover:text-ink"
           title="Volver a Mis Spaces"
         >
           <ArrowLeft class="size-4" :stroke-width="1.75" />
-        </NuxtLink>
+        </button>
         <h1 class="text-base font-semibold tracking-tight text-ink">
           Mi Perfil
         </h1>
@@ -173,6 +174,7 @@ definePageMeta({
 });
 
 const toast = useToast();
+const router = useRouter();
 const userStore = useUserStore();
 const authStore = useAuthStore();
 const { dataForm, loading } = storeToRefs(userStore);
@@ -182,6 +184,14 @@ const currentPassword = ref("");
 const newPassword = ref("");
 const passwordLoading = ref(false);
 const uploadingAvatar = ref(false);
+
+const goBack = () => {
+  if (window.history.length > 1) {
+    router.back();
+  } else {
+    router.push("/home");
+  }
+};
 
 const handleAvatarChange = async (event: Event) => {
   if (!(event.target instanceof HTMLInputElement)) return;
@@ -215,7 +225,7 @@ const handleClick = async () => {
   let result = null;
 
   if (dataForm.value?.id === undefined) {
-    console.log("Entro al create")
+    console.log("Entro al create");
     result = await userStore.create();
   } else {
     result = await userStore.update();
@@ -225,7 +235,8 @@ const handleClick = async () => {
     toast.success("Información del perfil actualizada correctamente.");
   } else {
     toast.error(
-      result?.getError?.msg || "Error al actualizar la información del usuario.",
+      result?.getError?.msg ||
+        "Error al actualizar la información del usuario.",
     );
   }
 };
