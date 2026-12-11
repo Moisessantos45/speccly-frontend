@@ -168,7 +168,7 @@ import { useToast } from "vue-toastification";
 import { ArrowLeft, Camera, LogOut, User as UserIcon } from "lucide-vue-next";
 
 definePageMeta({
-  layout: "spaces",
+  layout: "default",
   requiresAuth: true,
 });
 

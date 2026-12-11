@@ -1,8 +1,22 @@
 <script setup lang="ts">
 import { ChevronDown, Plus, RotateCcw } from "lucide-vue-next";
 
+definePageMeta({
+  layout: "space",
+  requiresAuth: true,
+});
+
 const route = useRoute();
 const store = useWorkspaceStore();
+const spaceStore = useSpaceStore();
+const { currentSpace } = storeToRefs(spaceStore);
+
+const activeSpaceName = computed(
+  () =>
+    currentSpace.value?.name ||
+    spaceStore.formData.name ||
+    store.activeSpace.name,
+);
 
 type ScopeFilter = "all" | "mine" | "review";
 type ViewStyle = "list" | "board";
@@ -125,7 +139,7 @@ function tasksForColumn(status: TaskStatus) {
       class="flex flex-wrap items-center justify-between gap-4 border-b border-border px-6 py-4"
     >
       <h1 class="text-base font-semibold tracking-tight text-ink">
-        Tareas · {{ store.activeSpace.name }}
+        Tareas · {{ activeSpaceName }}
       </h1>
 
       <div

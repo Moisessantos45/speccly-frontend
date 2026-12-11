@@ -11,7 +11,8 @@ export default defineNuxtRouteMiddleware(async (to) => {
   const isPublicRoute =
     publicPaths.includes(path) ||
     path.startsWith("/forgot-password") ||
-    path.startsWith("/confirm-account");
+    path.startsWith("/confirm-account") ||
+    path.startsWith("/space-invitation");
 
   const requiresAuth =
     !isPublicRoute || to.meta.requiresAuth === true || Boolean(to.meta.roles);

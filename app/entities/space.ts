@@ -19,6 +19,19 @@ interface FormSpace {
   color: string;
 }
 
+interface SpaceMemberItem {
+  authId: number;
+  name: string;
+  email: string;
+  roleId: number;
+  statusId: number;
+}
+
+interface InviteMemberForm {
+  email: string;
+  roleId: number;
+}
+
 const initialFormSpace: FormSpace = {
   name: "",
   description: "",
@@ -26,5 +39,27 @@ const initialFormSpace: FormSpace = {
   color: "#000000",
 };
 
-export type { Space, FormSpace };
-export { initialFormSpace };
+const initialInviteMemberForm: InviteMemberForm = {
+  email: "",
+  roleId: 3,
+};
+
+const SPACE_ROLE_OPTIONS: BaseDropdownOption[] = [
+  { id: 1, label: "Tech Lead" },
+  { id: 2, label: "Developer" },
+  { id: 3, label: "Member" },
+];
+
+const SPACE_STATUS_OPTIONS: BaseDropdownOption[] = [
+  { id: 1, label: "Pendiente" },
+  { id: 2, label: "Activo" },
+  { id: 3, label: "Inactivo" },
+];
+
+export type { Space, FormSpace, SpaceMemberItem, InviteMemberForm };
+export {
+  initialFormSpace,
+  initialInviteMemberForm,
+  SPACE_ROLE_OPTIONS,
+  SPACE_STATUS_OPTIONS,
+};

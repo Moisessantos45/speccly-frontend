@@ -1,6 +1,11 @@
 <script setup lang="ts">
 import { ChevronLeft, ChevronRight, Plus } from "lucide-vue-next";
 
+definePageMeta({
+  layout: "space",
+  requiresAuth: true,
+});
+
 type CalendarView = "day" | "week" | "month" | "year";
 
 const store = useWorkspaceStore();

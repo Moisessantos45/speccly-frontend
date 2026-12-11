@@ -1,37 +1,3 @@
-<script setup lang="ts">
-import { ArrowRight, Plus } from "lucide-vue-next";
-
-const store = useWorkspaceStore();
-
-const basePath = computed(() => `/spaces/${store.activeSpace.slug}`);
-const totalTasks = computed(() => store.activeSpaceTasks.length);
-const inProgressCount = computed(
-  () => store.activeSpaceTasks.filter((t) => t.status === "in_progress").length
-);
-const approvedCount = computed(
-  () => store.activeSpaceTasks.filter((t) => t.status === "approved").length
-);
-
-const reviewQueue = computed(() =>
-  store.activeSpaceTasks.filter(
-    (t) => t.status === "in_review" || t.status === "changes_requested"
-  )
-);
-
-const upcomingTasks = computed(() =>
-  [...store.activeSpaceTasks]
-    .sort((a, b) => `${a.dueDate} ${a.startTime}`.localeCompare(`${b.dueDate} ${b.startTime}`))
-    .slice(0, 5)
-);
-
-const stats = computed(() => [
-  { label: "Tareas", value: totalTasks.value },
-  { label: "En progreso", value: inProgressCount.value },
-  { label: "Por revisar", value: store.pendingReviewCount },
-  { label: "Aprobadas", value: approvedCount.value },
-]);
-</script>
-
 <template>
   <section class="ui-workspace-card">
     <div
@@ -40,10 +6,10 @@ const stats = computed(() => [
       <div class="flex items-center gap-2.5">
         <span
           class="size-2.5 shrink-0 rounded-full"
-          :class="TAG_STYLES[store.activeSpace.color].dot"
+          :style="{ backgroundColor: activeSpaceColor }"
         />
         <h1 class="truncate text-base font-semibold tracking-tight text-ink">
-          {{ store.activeSpace.name }}
+          {{ activeSpaceName }}
         </h1>
       </div>
 
@@ -67,7 +33,9 @@ const stats = computed(() => [
           <span class="text-xs font-medium text-ink-secondary">
             {{ stat.label }}
           </span>
-          <p class="mt-2 text-2xl font-semibold tracking-tight tabular-nums text-ink">
+          <p
+            class="mt-2 text-2xl font-semibold tracking-tight tabular-nums text-ink"
+          >
             {{ stat.value }}
           </p>
         </div>
@@ -83,7 +51,7 @@ const stats = computed(() => [
                 Pendientes de revisión ({{ reviewQueue.length }})
               </h2>
               <NuxtLink
-                :to="`${basePath}/tasks?scope=review`"
+                :to="`/spaces/${slug}/tasks?scope=review`"
                 class="inline-flex items-center gap-1 text-xs font-medium text-ink-secondary hover:text-ink"
               >
                 Ver todas
@@ -113,7 +81,8 @@ const stats = computed(() => [
                     {{ task.title }}
                   </button>
                   <p class="mt-0.5 text-2xs text-ink-muted">
-                    {{ store.getModuleById(task.moduleId)?.name }} · {{ TASK_STATUS_META[task.status].label }}
+                    {{ store.getModuleById(task.moduleId)?.name }} ·
+                    {{ TASK_STATUS_META[task.status].label }}
                   </p>
                 </div>
 
@@ -140,11 +109,9 @@ const stats = computed(() => [
             <div
               class="flex items-center justify-between border-b border-border-subtle px-5 py-3.5"
             >
-              <h2 class="text-sm font-semibold text-ink">
-                Módulos
-              </h2>
+              <h2 class="text-sm font-semibold text-ink">Módulos</h2>
               <NuxtLink
-                :to="`${basePath}/modules`"
+                :to="`/spaces/${slug}/modules`"
                 class="inline-flex items-center gap-1 text-xs font-medium text-ink-secondary hover:text-ink"
               >
                 Ver todos
@@ -156,7 +123,7 @@ const stats = computed(() => [
               <NuxtLink
                 v-for="mod in store.activeSpaceModules"
                 :key="mod.id"
-                :to="`${basePath}/tasks?module=${mod.id}`"
+                :to="`/spaces/${slug}/tasks?module=${mod.id}`"
                 class="rounded-2xl border border-border bg-canvas p-4 transition-colors hover:bg-surface"
               >
                 <div class="flex items-center justify-between gap-2">
@@ -174,7 +141,9 @@ const stats = computed(() => [
                   </span>
                 </div>
 
-                <div class="mt-3 h-1.5 w-full overflow-hidden rounded-full bg-border-subtle">
+                <div
+                  class="mt-3 h-1.5 w-full overflow-hidden rounded-full bg-border-subtle"
+                >
                   <div
                     class="h-full rounded-full bg-ink transition-all"
                     :style="{ width: `${store.getModuleProgress(mod.id)}%` }"
@@ -196,7 +165,7 @@ const stats = computed(() => [
             >
               <h2 class="text-sm font-semibold text-ink">Próximas tareas</h2>
               <NuxtLink
-                :to="`${basePath}/calendar`"
+                :to="`/spaces/${slug}/calendar`"
                 class="inline-flex items-center gap-1 text-xs font-medium text-ink-secondary hover:text-ink"
               >
                 Calendario
@@ -236,7 +205,7 @@ const stats = computed(() => [
                 Equipo ({{ store.activeSpaceMembers.length }})
               </h2>
               <NuxtLink
-                :to="`${basePath}/members`"
+                :to="`/spaces/${slug}/members`"
                 class="inline-flex items-center gap-1 text-xs font-medium text-ink-secondary hover:text-ink"
               >
                 Ver equipo
@@ -271,3 +240,64 @@ const stats = computed(() => [
     </div>
   </section>
 </template>
+
+<script setup lang="ts">
+import { ArrowRight, Plus } from "lucide-vue-next";
+
+definePageMeta({
+  layout: "space",
+  requiresAuth: true,
+});
+
+const route = useRoute();
+const store = useWorkspaceStore();
+const spaceStore = useSpaceStore();
+const { currentSpace } = storeToRefs(spaceStore);
+
+const slug = computed(() =>
+  typeof route.params.space === "string" ? route.params.space : "",
+);
+
+const activeSpaceName = computed(
+  () =>
+    currentSpace.value?.name ||
+    spaceStore.formData.name ||
+    store.activeSpace.name,
+);
+
+const activeSpaceColor = computed(
+  () => currentSpace.value?.color || spaceStore.formData.color || "#191919",
+);
+
+const totalTasks = computed(() => store.activeSpaceTasks.length);
+const inProgressCount = computed(
+  () => store.activeSpaceTasks.filter((t) => t.status === "in_progress").length,
+);
+const approvedCount = computed(
+  () => store.activeSpaceTasks.filter((t) => t.status === "approved").length,
+);
+
+const reviewQueue = computed(() =>
+  store.activeSpaceTasks.filter(
+    (t) => t.status === "in_review" || t.status === "changes_requested",
+  ),
+);
+
+const upcomingTasks = computed(() =>
+  [...store.activeSpaceTasks]
+    .sort((a, b) =>
+      `${a.dueDate} ${a.startTime}`.localeCompare(
+        `${b.dueDate} ${b.startTime}`,
+      ),
+    )
+    .slice(0, 5),
+);
+
+const stats = computed(() => [
+  { label: "Tareas", value: totalTasks.value },
+  { label: "En progreso", value: inProgressCount.value },
+  { label: "Por revisar", value: store.pendingReviewCount },
+  { label: "Aprobadas", value: approvedCount.value },
+]);
+
+</script>

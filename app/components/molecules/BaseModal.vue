@@ -13,7 +13,7 @@
         class="fixed inset-0 z-50 flex items-center justify-center p-4"
         @mousedown.self="$emit('cancel')"
       >
-        <div class="absolute inset-0 bg-console-ink/30 backdrop-blur-[2px]"></div>
+        <div class="absolute inset-0 bg-black/30 backdrop-blur-[2px]" />
 
         <Transition
           enter-active-class="transition-all duration-200 ease-out"
@@ -25,58 +25,47 @@
         >
           <div
             v-if="hidden"
-            class="relative z-10 bg-console-surface border border-console-border rounded-2xl shadow-xl flex flex-col overflow-hidden"
+            class="ui-modal-card relative z-10 flex flex-col overflow-hidden"
             :style="{ width: width, maxWidth: '100%', maxHeight: '90vh' }"
+            role="dialog"
+            aria-modal="true"
           >
             <div
-              class="flex items-center justify-between px-6 py-4 border-b border-console-border shrink-0"
+              class="flex shrink-0 items-center justify-between border-b border-border px-6 py-4"
             >
-              <h2 class="text-base font-semibold text-console-ink tracking-tight m-0">
+              <h2 class="m-0 text-sm font-semibold tracking-tight text-ink">
                 {{ title }}
               </h2>
               <button
                 type="button"
-                @click="$emit('cancel')"
-                class="w-8 h-8 rounded-lg flex items-center justify-center text-console-muted transition-colors hover:bg-console-subtle hover:text-console-ink outline-none"
+                class="flex size-8 items-center justify-center rounded-full text-ink-secondary transition-colors hover:bg-surface-subtle hover:text-ink outline-none"
                 aria-label="Cerrar modal"
+                @click="$emit('cancel')"
               >
-                <svg
-                  xmlns="http://www.w3.org/2000/svg"
-                  fill="none"
-                  viewBox="0 0 24 24"
-                  stroke-width="2"
-                  stroke="currentColor"
-                  class="w-4 h-4"
-                >
-                  <path
-                    stroke-linecap="round"
-                    stroke-linejoin="round"
-                    d="M6 18 18 6M6 6l12 12"
-                  />
-                </svg>
+                <X class="size-4" :stroke-width="1.75" />
               </button>
             </div>
 
-            <div class="overflow-y-auto flex-1 p-6">
+            <div class="flex-1 overflow-y-auto p-6">
               <slot />
             </div>
 
             <div
               v-if="!hideFooter"
-              class="flex items-center justify-end gap-2.5 px-6 py-4 border-t border-console-border bg-console-bg/70 shrink-0"
+              class="flex shrink-0 items-center justify-end gap-2.5 border-t border-border bg-canvas/70 px-6 py-4"
             >
               <button
                 type="button"
+                class="ui-btn-secondary h-9 px-4 text-xs"
                 @click="$emit('cancel')"
-                class="h-9 px-4 rounded-lg text-xs font-medium text-console-text bg-console-surface border border-console-border transition-colors hover:bg-console-subtle outline-none"
               >
                 {{ cancelLabel }}
               </button>
               <button
                 type="button"
-                @click="$emit('confirm')"
                 :disabled="disabled"
-                class="h-9 inline-flex items-center gap-2 px-4 rounded-lg text-xs font-medium text-white bg-console-primary hover:bg-console-primary-hover transition-colors shadow-2xs disabled:opacity-50 disabled:cursor-not-allowed outline-none"
+                class="ui-btn-primary h-9 px-4 text-xs disabled:cursor-not-allowed disabled:opacity-50"
+                @click="$emit('confirm')"
               >
                 {{ confirmLabel }}
               </button>
@@ -89,13 +78,15 @@
 </template>
 
 <script setup lang="ts">
+import { X } from "lucide-vue-next";
+
 defineProps({
   hidden: { type: Boolean, default: false },
   title: { type: String, default: "" },
   cancelLabel: { type: String, default: "Cancelar" },
   confirmLabel: { type: String, default: "Aceptar" },
   hideFooter: { type: Boolean, default: false },
-  width: { type: String, default: "520px" },
+  width: { type: String, default: "460px" },
   disabled: { type: Boolean, default: false },
 });
 

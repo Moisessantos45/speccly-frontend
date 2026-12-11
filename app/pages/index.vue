@@ -1,134 +1,7 @@
-<script setup lang="ts">
-import {
-  ArrowRight,
-  Calendar,
-  Check,
-  FolderKanban,
-  LogIn,
-  Moon,
-  Sun,
-  UserPlus,
-  Users,
-} from "lucide-vue-next";
-import { useToast } from "vue-toastification";
-
-definePageMeta({
-  layout: false,
-});
-
-const toast = useToast();
-const authStore = useAuthStore();
-const workspaceStore = useWorkspaceStore();
-const { authenticated, accountNotVerified, loading } = storeToRefs(authStore);
-
-const authTab = ref<"login" | "register">("login");
-const email = ref("");
-const password = ref("");
-const confirmPassword = ref("");
-
-const features = [
-  {
-    icon: FolderKanban,
-    title: "Spaces, módulos y tareas",
-    description: "Divide cada proyecto en módulos claros con estado y responsable.",
-  },
-  {
-    icon: Users,
-    title: "Equipos por correo y revisiones",
-    description: "Invita colaboradores, asigna entregas y deja feedback directo.",
-  },
-  {
-    icon: Calendar,
-    title: "Calendario mensual y diario",
-    description: "Visualiza fechas de entrega y horarios del equipo sin ruido.",
-  },
-];
-
-const requirements = computed(() => [
-  { label: "8+ caracteres", met: password.value.length >= 8 },
-  { label: "Un número", met: /\d/.test(password.value) },
-  { label: "Mayúscula", met: /[A-Z]/.test(password.value) },
-  { label: "Carácter especial", met: /[@#$%^&*!]/.test(password.value) },
-]);
-
-onMounted(() => {
-  workspaceStore.initTheme();
-});
-
-const handleLogin = async () => {
-  const result = await authStore.login(email.value, password.value);
-  if (!result.isSuccess) {
-    toast.error(result.getError?.msg || "Error al iniciar sesión.");
-    return;
-  }
-  await authStore.getSession();
-  toast.success("¡Inicio de sesión exitoso!");
-  navigateTo("/spaces");
-};
-
-const handleRegister = async () => {
-  if (password.value !== confirmPassword.value) {
-    toast.error("Las contraseñas no coinciden.");
-    return;
-  }
-  const result = await authStore.register(email.value, password.value);
-  if (result.isSuccess) {
-    toast.success(
-      result.getMessage || "Registro exitoso. Verifica tu correo electrónico.",
-    );
-    authTab.value = "login";
-    password.value = "";
-    confirmPassword.value = "";
-  } else {
-    toast.error(result.getError?.msg || "Error al crear la cuenta.");
-  }
-};
-
-const resendVerification = () => {
-  authStore.forwardEmailVerification(email.value);
-};
-</script>
 
 <template>
-  <div class="flex min-h-screen flex-col bg-canvas text-ink">
-    <header
-      class="sticky top-0 z-30 flex h-topbar shrink-0 items-center justify-between border-b border-border bg-canvas/95 px-4 backdrop-blur-xs sm:px-8"
-    >
-      <NuxtLink to="/" class="flex items-center gap-2.5">
-        <span
-          class="flex size-7 items-center justify-center rounded-full bg-primary text-primary-fg shadow-ui-btn"
-        >
-          <span class="size-3.5 rounded-full border-2 border-current" />
-        </span>
-        <span class="text-sm font-semibold tracking-tight text-ink">
-          Speccly
-        </span>
-      </NuxtLink>
-
-      <div class="flex items-center gap-2">
-        <button
-          type="button"
-          class="ui-btn-secondary size-9 p-0 text-ink-secondary hover:text-ink"
-          :title="workspaceStore.isDark ? 'Modo Claro' : 'Modo Oscuro'"
-          @click="workspaceStore.toggleDarkMode()"
-        >
-          <Sun v-if="workspaceStore.isDark" class="size-4" :stroke-width="1.75" />
-          <Moon v-else class="size-4" :stroke-width="1.75" />
-        </button>
-
-        <NuxtLink
-          v-if="authenticated"
-          to="/spaces"
-          class="ui-btn-primary h-9 px-4 text-xs"
-        >
-          Mis Spaces
-          <ArrowRight class="size-3.5" :stroke-width="1.75" />
-        </NuxtLink>
-      </div>
-    </header>
-
-    <main class="flex flex-1 items-center px-4 py-10 sm:px-8 lg:py-16">
-      <div class="mx-auto grid w-full max-w-[1120px] grid-cols-1 items-center gap-10 lg:grid-cols-12">
+  <div class="flex flex-1 items-center py-4 lg:py-8">
+    <div class="grid w-full grid-cols-1 items-center gap-10 lg:grid-cols-12">
         <div class="space-y-8 lg:col-span-7">
           <div class="space-y-3">
             <span
@@ -366,14 +239,94 @@ const resendVerification = () => {
           </div>
         </div>
       </div>
-    </main>
-
-    <footer
-      class="flex h-footer shrink-0 items-center justify-center border-t border-border bg-canvas px-4"
-    >
-      <span class="text-xs font-medium text-ink-muted">
-        © 2026 Speccly
-      </span>
-    </footer>
-  </div>
+    </div>
 </template>
+
+<script setup lang="ts">
+import {
+  ArrowRight,
+  Calendar,
+  Check,
+  FolderKanban,
+  LogIn,
+  UserPlus,
+  Users,
+} from "lucide-vue-next";
+import { useToast } from "vue-toastification";
+
+definePageMeta({
+  layout: "default",
+});
+
+const toast = useToast();
+const authStore = useAuthStore();
+const workspaceStore = useWorkspaceStore();
+const { authenticated, accountNotVerified, loading } = storeToRefs(authStore);
+
+const authTab = ref<"login" | "register">("login");
+const email = ref("");
+const password = ref("");
+const confirmPassword = ref("");
+
+const features = [
+  {
+    icon: FolderKanban,
+    title: "Spaces, módulos y tareas",
+    description: "Divide cada proyecto en módulos claros con estado y responsable.",
+  },
+  {
+    icon: Users,
+    title: "Equipos por correo y revisiones",
+    description: "Invita colaboradores, asigna entregas y deja feedback directo.",
+  },
+  {
+    icon: Calendar,
+    title: "Calendario mensual y diario",
+    description: "Visualiza fechas de entrega y horarios del equipo sin ruido.",
+  },
+];
+
+const requirements = computed(() => [
+  { label: "8+ caracteres", met: password.value.length >= 8 },
+  { label: "Un número", met: /\d/.test(password.value) },
+  { label: "Mayúscula", met: /[A-Z]/.test(password.value) },
+  { label: "Carácter especial", met: /[@#$%^&*!]/.test(password.value) },
+]);
+
+onMounted(() => {
+  workspaceStore.initTheme();
+});
+
+const handleLogin = async () => {
+  const result = await authStore.login(email.value, password.value);
+  if (!result.isSuccess) {
+    toast.error(result.getError?.msg || "Error al iniciar sesión.");
+    return;
+  }
+  await authStore.getSession();
+  toast.success("¡Inicio de sesión exitoso!");
+  navigateTo("/spaces");
+};
+
+const handleRegister = async () => {
+  if (password.value !== confirmPassword.value) {
+    toast.error("Las contraseñas no coinciden.");
+    return;
+  }
+  const result = await authStore.register(email.value, password.value);
+  if (result.isSuccess) {
+    toast.success(
+      result.getMessage || "Registro exitoso. Verifica tu correo electrónico.",
+    );
+    authTab.value = "login";
+    password.value = "";
+    confirmPassword.value = "";
+  } else {
+    toast.error(result.getError?.msg || "Error al crear la cuenta.");
+  }
+};
+
+const resendVerification = () => {
+  authStore.forwardEmailVerification(email.value);
+};
+</script>

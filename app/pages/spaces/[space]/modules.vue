@@ -1,9 +1,28 @@
 <script setup lang="ts">
 import { ArrowRight, FolderKanban, Plus } from "lucide-vue-next";
 
-const store = useWorkspaceStore();
+definePageMeta({
+  layout: "space",
+  requiresAuth: true,
+});
 
-const basePath = computed(() => `/spaces/${store.activeSpace.slug}`);
+const route = useRoute();
+const store = useWorkspaceStore();
+const spaceStore = useSpaceStore();
+const { currentSpace } = storeToRefs(spaceStore);
+
+const basePath = computed(() =>
+  typeof route.params.space === "string"
+    ? `/spaces/${route.params.space}`
+    : `/spaces/${store.activeSpace.slug}`,
+);
+
+const activeSpaceName = computed(
+  () =>
+    currentSpace.value?.name ||
+    spaceStore.formData.name ||
+    store.activeSpace.name,
+);
 
 const filteredModules = computed(() => {
   const q = store.globalSearch.trim().toLowerCase();
@@ -30,7 +49,7 @@ function getModuleStats(moduleId: string) {
       class="flex flex-wrap items-center justify-between gap-4 border-b border-border px-6 py-4"
     >
       <h1 class="text-base font-semibold tracking-tight text-ink">
-        Módulos · {{ store.activeSpace.name }}
+        Módulos · {{ activeSpaceName }}
       </h1>
 
       <button

@@ -1,5 +1,5 @@
 <template>
-  <div class="flex min-h-screen flex-col items-center justify-center bg-canvas px-4 py-8 text-ink">
+  <div class="flex flex-1 items-center justify-center py-6">
     <div class="ui-modal-card w-full max-w-[420px] p-7 sm:p-8">
       <div class="mb-6 flex flex-col items-center text-center">
         <NuxtLink
@@ -88,7 +88,7 @@ import { LogIn } from "lucide-vue-next";
 import { useToast } from "vue-toastification";
 
 definePageMeta({
-  layout: false,
+  layout: "default",
 });
 
 const toast = useToast();

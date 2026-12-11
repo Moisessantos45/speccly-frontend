@@ -13,6 +13,21 @@ const mapperSpace = (data: Record<string, unknown>): Space => {
   };
 };
 
+const mapperSpaceMember = (data: Record<string, unknown>): SpaceMemberItem => {
+  const firstName = getString(data.first_name);
+  const lastName = getString(data.last_name);
+  const fullName =
+    getString(data.name) || `${firstName} ${lastName}`.trim() || getString(data.email);
+
+  return {
+    authId: getNumber(data.auth_id || data.member_auth_id || data.id),
+    name: fullName,
+    email: getString(data.email),
+    roleId: getNumber(data.role_id, 3),
+    statusId: getNumber(data.status_id, 1),
+  };
+};
+
 const spaceToJson = (space: Partial<Space>): Record<string, unknown> => {
   const payload: Record<string, unknown> = {};
 
@@ -32,5 +47,4 @@ const spaceToJson = (space: Partial<Space>): Record<string, unknown> => {
   return payload;
 };
 
-
-export { mapperSpace, spaceToJson };
+export { mapperSpace, mapperSpaceMember, spaceToJson };

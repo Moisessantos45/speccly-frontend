@@ -79,6 +79,14 @@
               >
                 <Pencil class="size-3.5" :stroke-width="1.75" />
               </button>
+              <button
+                type="button"
+                class="flex size-7 items-center justify-center rounded-full text-ink-muted opacity-0 transition-all hover:bg-tag-red-bg hover:text-tag-red-fg group-hover:opacity-100"
+                title="Desactivar Space"
+                @click.stop="askDeactivate(space)"
+              >
+                <Trash2 class="size-3.5" :stroke-width="1.75" />
+              </button>
               <ArrowRight
                 class="size-4 text-ink-muted transition-transform group-hover:translate-x-0.5 group-hover:text-ink"
                 :stroke-width="1.75"
@@ -170,140 +178,119 @@
       </button>
     </div>
 
-    <Teleport to="body">
-      <Transition
-        enter-active-class="transition duration-200 ease-out"
-        enter-from-class="opacity-0"
-        enter-to-class="opacity-100"
-        leave-active-class="transition duration-150 ease-in"
-        leave-from-class="opacity-100"
-        leave-to-class="opacity-0"
-      >
-        <div
-          v-if="showModal"
-          class="fixed inset-0 z-50 flex items-center justify-center bg-black/25 p-4 backdrop-blur-[1px]"
-          @click.self="closeModal"
-        >
-          <div
-            class="ui-modal-card w-full max-w-95 p-5"
-            role="dialog"
-            aria-modal="true"
-          >
-            <div class="mb-4 flex items-center justify-between">
-              <h2 class="text-sm font-semibold text-ink">
-                {{ editingId ? "Editar Space" : "Nuevo Space" }}
-              </h2>
-              <button
-                type="button"
-                class="flex size-7 items-center justify-center rounded-full text-ink-secondary hover:bg-surface-subtle hover:text-ink"
-                @click="closeModal"
-              >
-                <X class="size-4" :stroke-width="1.75" />
-              </button>
-            </div>
+    <MoleculesBaseModal
+      :hidden="showModal"
+      :title="editingId ? 'Editar Space' : 'Nuevo Space'"
+      :confirm-label="loading ? 'Guardando...' : editingId ? 'Guardar cambios' : 'Crear Space'"
+      :disabled="loading"
+      width="420px"
+      @cancel="closeModal"
+      @confirm="handleClickSpace"
+    >
+      <form class="space-y-3.5" @submit.prevent="handleClickSpace">
+        <MoleculesInputField
+          id="space-name"
+          v-model="spaceStore.formData.name"
+          label="Nombre"
+          required
+          type="text"
+          placeholder="Ej. Producto Web, Marketing..."
+        />
 
-            <form class="space-y-3.5" @submit.prevent="handleClickSpace">
-              <MoleculesInputField
-                id="space-name"
-                v-model="spaceStore.formData.name"
-                label="Nombre"
-                required
-                type="text"
-                placeholder="Ej. Producto Web, Marketing..."
+        <div>
+          <label class="mb-1.5 block px-1 text-xs font-medium text-ink-secondary">
+            Tipo de Space
+          </label>
+          <AtomsDynamicDropdown
+            v-model="spaceStore.formData.spaceTypeId"
+            :options="types"
+            default-label="Seleccionar tipo..."
+          />
+        </div>
+
+        <div class="space-y-1.5">
+          <span class="block px-1 text-xs font-medium text-ink-secondary">
+            Color
+          </span>
+          <div class="flex flex-wrap items-center gap-1.5">
+            <button
+              v-for="hex in COLOR_SWATCHES"
+              :key="hex"
+              type="button"
+              class="flex size-7 items-center justify-center rounded-full border transition-transform hover:scale-105"
+              :class="
+                spaceStore.formData.color === hex
+                  ? 'border-ink ring-2 ring-ink/20'
+                  : 'border-border bg-canvas'
+              "
+              @click="spaceStore.formData.color = hex"
+            >
+              <span
+                class="size-3 rounded-full"
+                :style="{ backgroundColor: hex }"
               />
+            </button>
 
-              <div>
-                <label
-                  class="mb-1.5 block px-1 text-xs font-medium text-ink-secondary"
-                >
-                  Tipo de Space
-                </label>
-                <AtomsDynamicDropdown
-                  v-model="spaceStore.formData.spaceTypeId"
-                  :options="types"
-                  default-label="Seleccionar tipo..."
-                />
-              </div>
-
-              <div class="space-y-1.5">
-                <span class="block px-1 text-xs font-medium text-ink-secondary">
-                  Color
-                </span>
-                <div class="flex flex-wrap items-center gap-1.5">
-                  <button
-                    v-for="hex in COLOR_SWATCHES"
-                    :key="hex"
-                    type="button"
-                    class="flex size-7 items-center justify-center rounded-full border transition-transform hover:scale-105"
-                    :class="
-                      spaceStore.formData.color === hex
-                        ? 'border-ink ring-2 ring-ink/20'
-                        : 'border-border bg-canvas'
-                    "
-                    @click="spaceStore.formData.color = hex"
-                  >
-                    <span
-                      class="size-3 rounded-full"
-                      :style="{ backgroundColor: hex }"
-                    />
-                  </button>
-
-                  <label
-                    class="flex size-7 cursor-pointer items-center justify-center overflow-hidden rounded-full border border-border bg-canvas"
-                    title="Color personalizado"
-                  >
-                    <input
-                      v-model="spaceStore.formData.color"
-                      type="color"
-                      class="size-8 cursor-pointer border-0 bg-transparent p-0"
-                    />
-                  </label>
-                </div>
-              </div>
-
-              <div>
-                <label
-                  for="space-description"
-                  class="mb-1.5 block px-1 text-xs font-medium text-ink-secondary"
-                >
-                  Descripción
-                </label>
-                <textarea
-                  id="space-description"
-                  v-model="spaceStore.formData.description"
-                  rows="3"
-                  placeholder="Descripción breve (opcional)"
-                  class="w-full resize-none rounded-textarea border border-border bg-surface p-3.5 text-xs text-ink placeholder:text-ink-muted focus:border-accent focus:outline-none focus:ring-2 focus:ring-accent/20"
-                />
-              </div>
-
-              <button
-                type="submit"
-                :disabled="loading"
-                class="ui-btn-primary h-11 w-full text-xs disabled:opacity-60"
-              >
-                {{
-                  loading
-                    ? "Guardando..."
-                    : editingId
-                      ? "Guardar cambios"
-                      : "Crear Space"
-                }}
-              </button>
-            </form>
+            <label
+              class="flex size-7 cursor-pointer items-center justify-center overflow-hidden rounded-full border border-border bg-canvas"
+              title="Color personalizado"
+            >
+              <input
+                v-model="spaceStore.formData.color"
+                type="color"
+                class="size-8 cursor-pointer border-0 bg-transparent p-0"
+              />
+            </label>
           </div>
         </div>
-      </Transition>
-    </Teleport>
+
+        <div>
+          <label
+            for="space-description"
+            class="mb-1.5 block px-1 text-xs font-medium text-ink-secondary"
+          >
+            Descripción
+          </label>
+          <textarea
+            id="space-description"
+            v-model="spaceStore.formData.description"
+            rows="3"
+            placeholder="Descripción breve (opcional)"
+            class="w-full resize-none rounded-textarea border border-border bg-surface p-3.5 text-xs text-ink placeholder:text-ink-muted focus:border-accent focus:outline-none focus:ring-2 focus:ring-accent/20"
+          />
+        </div>
+      </form>
+    </MoleculesBaseModal>
+
+    <MoleculesBaseModal
+      :hidden="Boolean(spaceToDeactivate)"
+      title="Desactivar Space"
+      cancel-label="Cancelar"
+      :confirm-label="loading ? 'Desactivando...' : 'Desactivar'"
+      :disabled="loading"
+      width="420px"
+      @cancel="spaceToDeactivate = null"
+      @confirm="handleConfirmDeactivate"
+    >
+      <div class="space-y-2 text-xs leading-relaxed text-ink-secondary">
+        <p>
+          ¿Seguro que deseas desactivar el Space
+          <strong class="font-semibold text-ink">{{ spaceToDeactivate?.name }}</strong>?
+        </p>
+        <p class="text-ink-muted">
+          Dejará de aparecer en tu lista activa y para los miembros del equipo. Solo el dueño puede realizar esta acción.
+        </p>
+      </div>
+    </MoleculesBaseModal>
   </section>
 </template>
 
 <script setup lang="ts">
 import { useToast } from "vue-toastification";
-import { ArrowRight, Pencil, Plus, Search, X } from "lucide-vue-next";
+import { ArrowRight, Pencil, Plus, Search, Trash2 } from "lucide-vue-next";
 
 definePageMeta({
-  layout: "spaces",
+  layout: "default",
   requiresAuth: true,
 });
 
@@ -330,6 +317,7 @@ const { spacesList, types, loading } = storeToRefs(spaceStore);
 const search = ref("");
 const showModal = ref(false);
 const editingId = ref<number | null>(null);
+const spaceToDeactivate = ref<Space | null>(null);
 
 const queryId = computed(() =>
   typeof route.query.id === "string" ? parseInt(route.query.id, 10) : 0,
@@ -377,6 +365,7 @@ const openCreateModal = () => {
 };
 
 const openEditModal = async (id: number) => {
+  router.replace({ query: { id: id.toString() } });
   editingId.value = id;
   showModal.value = true;
   const result = await spaceStore.getSpaceById(id);
@@ -412,10 +401,30 @@ const handleClickSpace = async () => {
     : await spaceStore.create();
 
   if (result.isSuccess) {
-    toast.success(result.getMessage || "Space guardado correctamente.");
+    toast.success(
+      result.getValue ||
+        (targetId
+          ? "Space actualizado correctamente."
+          : "Space creado correctamente."),
+    );
     closeModal();
   } else {
     toast.error(result.getError?.msg || "Error al guardar el Space.");
+  }
+};
+
+const askDeactivate = (space: Space) => {
+  spaceToDeactivate.value = space;
+};
+
+const handleConfirmDeactivate = async () => {
+  if (!spaceToDeactivate.value) return;
+  const result = await spaceStore.deactivate(spaceToDeactivate.value.id);
+  if (result.isSuccess) {
+    toast.success(result.getValue || "Espacio desactivado correctamente.");
+    spaceToDeactivate.value = null;
+  } else {
+    toast.error(result.getError?.msg || "No se pudo desactivar el espacio.");
   }
 };
 
@@ -425,7 +434,7 @@ const changePage = async (page: number) => {
 };
 
 const enterSpace = (space: Space) => {
-  navigateTo(`/spaces/${space.slug}`);
+  navigateTo(`/spaces/${space.slug || space.id}`);
 };
 
 onMounted(async () => {

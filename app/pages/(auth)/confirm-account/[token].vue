@@ -1,5 +1,5 @@
 <template>
-  <div class="flex min-h-screen flex-col items-center justify-center bg-canvas px-4 py-8 text-ink">
+  <div class="flex flex-1 items-center justify-center py-6">
     <div class="ui-modal-card w-full max-w-105 p-7 text-center sm:p-8">
       <div
         class="mx-auto mb-4 flex size-12 items-center justify-center rounded-full border border-tag-emerald-border bg-tag-emerald-bg text-tag-emerald-fg">
@@ -25,7 +25,7 @@
 import { CheckCircle2 } from "lucide-vue-next";
 
 definePageMeta({
-  layout: false,
+  layout: "default",
 });
 
 const route = useRoute();
