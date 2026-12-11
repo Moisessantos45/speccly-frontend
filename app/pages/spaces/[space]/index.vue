@@ -119,25 +119,36 @@
               </NuxtLink>
             </div>
 
-            <div class="grid grid-cols-1 gap-3.5 p-5 sm:grid-cols-2">
+            <div
+              v-if="!sectionsList.length"
+              class="px-5 py-8 text-center text-xs text-ink-muted"
+            >
+              Aún no hay módulos en este Space.
+            </div>
+
+            <div v-else class="grid grid-cols-1 gap-3.5 p-5 sm:grid-cols-2">
               <NuxtLink
-                v-for="mod in store.activeSpaceModules"
+                v-for="mod in sectionsList.slice(0, 4)"
                 :key="mod.id"
-                :to="`/spaces/${slug}/modules/${mod.id}`"
+                :to="`/spaces/${slug}/modules/${mod.slug}`"
                 class="rounded-2xl border border-border bg-canvas p-4 transition-colors hover:bg-surface"
               >
                 <div class="flex items-center justify-between gap-2">
                   <div class="flex min-w-0 items-center gap-2">
                     <span
                       class="size-2 shrink-0 rounded-full"
-                      :class="TAG_STYLES[mod.color].dot"
+                      :style="{
+                        backgroundColor: mod.color?.startsWith('#')
+                          ? mod.color
+                          : '#191919',
+                      }"
                     />
                     <h3 class="truncate text-xs font-semibold text-ink">
                       {{ mod.name }}
                     </h3>
                   </div>
                   <span class="text-xs font-semibold tabular-nums text-ink">
-                    {{ store.getModuleProgress(mod.id) }}%
+                    {{ mod.progress }}%
                   </span>
                 </div>
 
@@ -146,12 +157,12 @@
                 >
                   <div
                     class="h-full rounded-full bg-ink transition-all"
-                    :style="{ width: `${store.getModuleProgress(mod.id)}%` }"
+                    :style="{ width: `${mod.progress}%` }"
                   />
                 </div>
 
                 <p class="mt-2 text-2xs tabular-nums text-ink-muted">
-                  {{ store.getTasksByModule(mod.id).length }} tareas
+                  {{ mod.totalTasks }} tareas
                 </p>
               </NuxtLink>
             </div>
@@ -252,10 +263,20 @@ definePageMeta({
 const route = useRoute();
 const store = useWorkspaceStore();
 const spaceStore = useSpaceStore();
+const sectionStore = useSectionStore();
 const { currentSpace } = storeToRefs(spaceStore);
+const { sectionsList } = storeToRefs(sectionStore);
 
 const slug = computed(() =>
   typeof route.params.space === "string" ? route.params.space : "",
+);
+
+watch(
+  slug,
+  (val) => {
+    if (val) sectionStore.getSectionsBySpace(val);
+  },
+  { immediate: true },
 );
 
 const activeSpaceName = computed(
