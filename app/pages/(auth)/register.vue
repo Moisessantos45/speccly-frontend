@@ -1,74 +1,109 @@
 <template>
-  <div class="min-h-screen bg-[#f6f8fb] text-slate-800 font-sans flex items-center justify-center p-4 sm:p-6 lg:p-8">
-    <div
-      class="w-full max-w-130 bg-white rounded-3xl shadow-xl shadow-slate-200/60 border border-slate-100 p-8 sm:p-10">
-      <div class="flex items-center justify-between mb-6">
-        <NuxtLink to="/login"
-          class="w-9 h-9 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-600 flex items-center justify-center transition-colors">
-          <ChevronLeft class="w-4 h-4" />
+  <div class="flex min-h-screen flex-col items-center justify-center bg-canvas px-4 py-8 text-ink">
+    <div class="ui-modal-card w-full max-w-[440px] p-7 sm:p-8">
+      <div class="mb-6 flex items-center justify-between">
+        <NuxtLink
+          to="/login"
+          class="ui-btn-secondary size-9 p-0 text-ink-secondary hover:text-ink"
+          title="Volver"
+        >
+          <ChevronLeft class="size-4" :stroke-width="1.75" />
         </NuxtLink>
-        <div class="flex items-center gap-2">
-          <div class="w-6 h-6 rounded-full bg-violet-600 flex items-center justify-center text-white">
-            <BookOpen class="w-3.5 h-3.5" />
-          </div>
-          <span class="text-xs font-bold tracking-wider text-violet-700 uppercase">
-            REGISTRO SYSQUIZ
+
+        <NuxtLink to="/" class="flex items-center gap-2">
+          <span
+            class="flex size-7 items-center justify-center rounded-full bg-primary text-primary-fg shadow-ui-btn"
+          >
+            <span class="size-3.5 rounded-full border-2 border-current" />
           </span>
-        </div>
-        <div class="w-9"></div>
+          <span class="text-sm font-semibold tracking-tight text-ink">Speccly</span>
+        </NuxtLink>
+
+        <div class="size-9" />
       </div>
 
       <div class="mb-6 text-center">
-        <h1 class="text-2xl font-extrabold text-slate-900 tracking-tight">Crear Cuenta</h1>
-        <p class="text-xs text-slate-500 mt-1">
-          Únete a la plataforma de evaluación interactiva Throughline
+        <h1 class="text-xl font-semibold tracking-tight text-ink">Crear cuenta</h1>
+        <p class="mt-1 text-xs text-ink-secondary">
+          Empieza a organizar tus Spaces y proyectos
         </p>
       </div>
 
-      <form @submit.prevent="handleSubmit" class="space-y-4">
-        <MoleculesInputField label="Correo electrónico" id="email" required type="email" inputmode="email"
-          v-model="email" placeholder="catherine.lee@throughline.edu" />
+      <form class="space-y-4" @submit.prevent="handleSubmit">
+        <MoleculesInputField
+          id="email"
+          v-model="email"
+          label="Correo electrónico"
+          required
+          type="email"
+          inputmode="email"
+          placeholder="tu@correo.com"
+        />
 
-        <MoleculesInputField label="Contraseña" id="password" required type="password" inputmode="text"
-          v-model="password" placeholder="Mínimo 8 caracteres" />
+        <MoleculesInputField
+          id="password"
+          v-model="password"
+          label="Contraseña"
+          required
+          type="password"
+          inputmode="text"
+          placeholder="Mínimo 8 caracteres"
+        />
 
-        <MoleculesInputField label="Confirmar Contraseña" id="confirmPassword" required type="password" inputmode="text"
-          v-model="confirmPassword" placeholder="Repite tu contraseña" />
+        <MoleculesInputField
+          id="confirmPassword"
+          v-model="confirmPassword"
+          label="Confirmar contraseña"
+          required
+          type="password"
+          inputmode="text"
+          placeholder="Repite tu contraseña"
+        />
 
-        <div class="bg-slate-50 rounded-2xl border border-slate-100 p-3.5 space-y-1.5">
-          <p class="text-[11px] font-bold text-slate-600 uppercase tracking-wider">
+        <div class="space-y-2 rounded-2xl border border-border bg-canvas p-3.5">
+          <p class="text-[11px] font-semibold text-ink-secondary">
             Requisitos de seguridad
           </p>
           <div class="grid grid-cols-2 gap-1.5">
-            <div v-for="req in requirements" :key="req.label" class="flex items-center gap-1.5 text-[11px] font-medium"
-              :class="req.met ? 'text-emerald-600' : 'text-slate-400'">
-              <Check class="w-3.5 h-3.5 text-emerald-500 shrink-0" v-if="req.met" />
-              <span class="w-1.5 h-1.5 rounded-full bg-slate-300 shrink-0" v-else></span>
+            <div
+              v-for="req in requirements"
+              :key="req.label"
+              class="flex items-center gap-1.5 text-[11px] font-medium"
+              :class="req.met ? 'text-tag-emerald-fg' : 'text-ink-muted'"
+            >
+              <Check v-if="req.met" class="size-3.5 shrink-0" :stroke-width="2" />
+              <span v-else class="size-1.5 shrink-0 rounded-full bg-border" />
               <span>{{ req.label }}</span>
             </div>
           </div>
         </div>
 
-        <div class="flex items-start gap-2.5 pt-1">
-          <input type="checkbox" id="terms-check" v-model="acceptTerms"
-            class="mt-0.5 w-4 h-4 rounded border-slate-300 text-violet-600 focus:ring-violet-500 cursor-pointer" />
-          <label for="terms-check" class="text-xs text-slate-500 cursor-pointer leading-tight">
-            Acepto las políticas de uso educativo y privacidad de Throughline.
-          </label>
-        </div>
+        <label
+          for="terms-check"
+          class="flex cursor-pointer items-start gap-2.5 pt-1 text-xs leading-snug text-ink-secondary"
+        >
+          <input
+            id="terms-check"
+            v-model="acceptTerms"
+            type="checkbox"
+            class="mt-0.5 size-4 cursor-pointer rounded border-border accent-primary"
+          />
+          <span>Acepto los términos de uso y privacidad de Speccly.</span>
+        </label>
 
-        <div class="pt-2">
-          <button type="submit" :disabled="loading"
-            class="w-full py-3 px-4 bg-violet-600 hover:bg-violet-700 text-white text-sm font-bold rounded-xl shadow-md shadow-violet-200 flex items-center justify-center gap-2 transition-all cursor-pointer disabled:opacity-60">
-            <UserPlus class="w-4 h-4" />
-            <span>{{ loading ? "Creando cuenta..." : "Completar Registro" }}</span>
-          </button>
-        </div>
+        <button
+          type="submit"
+          :disabled="loading"
+          class="ui-btn-primary h-11 w-full text-xs disabled:opacity-60"
+        >
+          <UserPlus class="size-4" :stroke-width="1.75" />
+          <span>{{ loading ? "Creando cuenta..." : "Crear cuenta" }}</span>
+        </button>
 
-        <div class="text-center pt-3 border-t border-slate-100 text-xs text-slate-500">
+        <div class="border-t border-border-subtle pt-4 text-center text-xs text-ink-secondary">
           ¿Ya tienes una cuenta?
-          <NuxtLink to="/login" class="text-violet-600 font-bold hover:text-violet-700 ml-1">
-            Iniciar Sesión
+          <NuxtLink to="/login" class="ml-1 font-semibold text-ink hover:underline">
+            Iniciar sesión
           </NuxtLink>
         </div>
       </form>
@@ -78,7 +113,7 @@
 
 <script setup lang="ts">
 import { useToast } from "vue-toastification";
-import { ChevronLeft, Check, UserPlus, BookOpen } from "lucide-vue-next";
+import { Check, ChevronLeft, UserPlus } from "lucide-vue-next";
 
 definePageMeta({
   layout: false,
@@ -87,12 +122,17 @@ definePageMeta({
 const router = useRouter();
 const toast = useToast();
 const authStore = useAuthStore();
+const workspaceStore = useWorkspaceStore();
 const { loading } = storeToRefs(authStore);
 
 const email = ref("");
 const password = ref("");
 const confirmPassword = ref("");
 const acceptTerms = ref(true);
+
+onMounted(() => {
+  workspaceStore.initTheme();
+});
 
 const requirements = computed(() => [
   { label: "Mínimo 8 caracteres", met: password.value.length >= 8 },
@@ -107,10 +147,7 @@ const handleSubmit = async () => {
     return;
   }
 
-  const result = await authStore.register(
-    email.value,
-    password.value,
-  );
+  const result = await authStore.register(email.value, password.value);
 
   if (result.isSuccess) {
     toast.success(

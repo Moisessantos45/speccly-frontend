@@ -1,7 +1,7 @@
 <template>
   <label
     :for="id"
-    class="block text-xs font-medium text-console-muted font-inter mb-1.5"
+    class="mb-1.5 block px-1 text-xs font-medium text-ink-secondary"
   >
     {{ label }}
   </label>

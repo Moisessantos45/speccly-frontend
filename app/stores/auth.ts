@@ -194,6 +194,27 @@ export const useAuthStore = defineStore("auth", () => {
     });
   };
 
+  const verifyAccount = async (token: string) => {
+    await exec(
+      () =>
+        apiAuth.get(`/auth/confirm-account`, {
+          headers: { Authorization: `Bearer ${token}` },
+        }),
+      {
+        mapper: (res) =>
+          res.data.message ?? "Cuenta verificada exitosamente...",
+        onSuccess: (msg) => {
+          alertMessage.value = { error: false, msg };
+        },
+        onError: (errorMsg) => {
+          alertMessage.value = { error: true, msg: errorMsg.msg };
+        },
+      },
+    );
+
+    clearAlert();
+  };
+
 
   const login = async (email: string, password: string) => {
     accountNotVerified.value = false;
@@ -487,6 +508,7 @@ export const useAuthStore = defineStore("auth", () => {
     disableTwoFactor,
     verifyLoginTwoFactor,
     register,
+    verifyAccount,
     login,
     logout,
     forgotPassword,

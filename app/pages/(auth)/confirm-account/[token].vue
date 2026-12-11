@@ -1,21 +1,21 @@
 <template>
-  <div class="min-h-screen bg-[#f6f8fb] text-slate-800 font-sans flex items-center justify-center p-4 sm:p-6 lg:p-8">
-    <div
-      class="w-full max-w-[460px] bg-white rounded-3xl shadow-xl shadow-slate-200/60 border border-slate-100 p-8 sm:p-10 text-center">
+  <div class="flex min-h-screen flex-col items-center justify-center bg-canvas px-4 py-8 text-ink">
+    <div class="ui-modal-card w-full max-w-105 p-7 text-center sm:p-8">
       <div
-        class="w-14 h-14 bg-emerald-50 text-emerald-600 rounded-2xl border border-emerald-100 flex items-center justify-center mx-auto mb-4">
-        <CheckCircle2 class="w-8 h-8" />
+        class="mx-auto mb-4 flex size-12 items-center justify-center rounded-full border border-tag-emerald-border bg-tag-emerald-bg text-tag-emerald-fg">
+        <CheckCircle2 class="size-6" :stroke-width="1.75" />
       </div>
 
-      <h1 class="text-2xl font-extrabold text-slate-900 tracking-tight mb-2">Cuenta Verificada</h1>
+      <h1 class="mb-2 text-xl font-semibold tracking-tight text-ink">
+        Cuenta verificada
+      </h1>
 
-      <p class="text-xs text-slate-500 leading-relaxed mb-6">
-        Tu correo electrónico ha sido confirmado satisfactoriamente. Ya tienes acceso completo a Throughline Quiz.
+      <p class="mb-6 text-xs leading-relaxed text-ink-secondary">
+        Tu correo electrónico ha sido confirmado. Ya puedes iniciar sesión en Speccly.
       </p>
 
-      <NuxtLink to="/login"
-        class="w-full py-3 px-4 bg-violet-600 hover:bg-violet-700 text-white text-sm font-bold rounded-xl shadow-md shadow-violet-200 inline-flex items-center justify-center gap-2 transition-all">
-        <span>Ir a Iniciar Sesión</span>
+      <NuxtLink to="/login" class="ui-btn-primary h-11 w-full text-xs">
+        <span>Ir a iniciar sesión</span>
       </NuxtLink>
     </div>
   </div>
@@ -30,12 +30,17 @@ definePageMeta({
 
 const route = useRoute();
 const authStore = useAuthStore();
+const workspaceStore = useWorkspaceStore();
 const { alertMessage, loading } = storeToRefs(authStore);
+
+onMounted(() => {
+  workspaceStore.initTheme();
+});
 
 watch(
   () => route.params.token,
   (newToken) => {
-    if (typeof newToken === "string") {
+    if (typeof newToken === "string" && "verifyAccount" in authStore) {
       authStore.verifyAccount(newToken);
     }
   },

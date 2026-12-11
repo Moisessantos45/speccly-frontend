@@ -21,12 +21,12 @@ export const useUserStore = defineStore("user", () => {
       onSuccess: (data) => {
         Object.assign(dataForm, structuredClone(data));
       },
-      onError: () => {},
+      onError: () => { },
     });
   };
 
-    const create = async () => {
-    return await exec(() => apiAuth.post("/users", userToJson(dataForm)), {
+  const create = async () => {
+    return await exec(() => apiAuth.post("/users/complete-profile", userToJson(dataForm)), {
       mapper(res) {
         const success = res.data.success ?? false;
         if (!success) {
@@ -44,7 +44,7 @@ export const useUserStore = defineStore("user", () => {
   };
 
   const update = async () => {
-    return await exec(() => apiAuth.put("/users/me", userToJson(dataForm)), {
+    return await exec(() => apiAuth.put("/users", userToJson(dataForm)), {
       mapper(res) {
         const extractedMessage = res.data?.message ?? "";
         if (!extractedMessage) {
@@ -57,17 +57,17 @@ export const useUserStore = defineStore("user", () => {
       onSuccess: () => {
         getUser();
       },
-      onError: () => {},
+      onError: () => { },
     });
   };
 
-    const uploadAvatar = async (file: File) => {
+  const uploadAvatar = async (file: File) => {
     const formData = new FormData();
     formData.append("image", file);
 
     return await exec(
       () =>
-        apiAuth.post("/users/me/upload-avatar", formData, {
+        apiAuth.post("/users/upload-avatar", formData, {
           headers: {
             "Content-Type": "multipart/form-data",
           },

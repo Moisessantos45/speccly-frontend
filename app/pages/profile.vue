@@ -1,138 +1,175 @@
 <template>
-  <div class="space-y-6 max-w-4xl mx-auto">
-    <div class="flex items-center justify-between">
-      <div>
-        <h1 class="text-2xl font-extrabold text-slate-900 tracking-tight">Perfil de Estudiante</h1>
-        <p class="text-xs text-slate-500 mt-1">
-          Información académica personal y métricas de progreso en evaluaciones
+  <section class="ui-workspace-card mx-auto max-w-3xl">
+    <div
+      class="flex flex-wrap items-center justify-between gap-4 border-b border-border px-6 py-4"
+    >
+      <div class="flex items-center gap-3">
+        <NuxtLink
+          to="/spaces"
+          class="ui-btn-secondary size-8 p-0 text-ink-secondary hover:text-ink"
+          title="Volver a Mis Spaces"
+        >
+          <ArrowLeft class="size-4" :stroke-width="1.75" />
+        </NuxtLink>
+        <h1 class="text-base font-semibold tracking-tight text-ink">
+          Mi Perfil
+        </h1>
+      </div>
+
+      <button
+        type="button"
+        class="ui-btn-secondary h-8 px-3.5 text-xs"
+        @click="handleLogout"
+      >
+        <LogOut class="size-3.5" :stroke-width="1.75" />
+        Cerrar sesión
+      </button>
+    </div>
+
+    <div class="space-y-6 p-6">
+      <div
+        class="flex flex-col items-center rounded-2xl border border-border bg-canvas p-6 text-center"
+      >
+        <div class="relative">
+          <div
+            class="flex size-24 items-center justify-center overflow-hidden rounded-full border border-border bg-surface text-ink-muted"
+          >
+            <UserIcon
+              v-if="!dataForm.avatarURL?.trim()"
+              class="size-10 text-ink-muted"
+              :stroke-width="1.5"
+            />
+            <img
+              v-else
+              :src="dataForm.avatarURL"
+              alt="Avatar"
+              class="size-full object-cover"
+            />
+          </div>
+
+          <label
+            class="ui-btn-primary absolute bottom-0 right-0 size-8 p-0"
+            :class="{
+              'pointer-events-none cursor-not-allowed opacity-50':
+                uploadingAvatar || dataForm?.id === undefined,
+            }"
+            :title="
+              dataForm?.id === undefined
+                ? 'Completa tu perfil para subir una foto'
+                : 'Cambiar foto de perfil'
+            "
+          >
+            <Camera class="size-3.5" :stroke-width="1.75" />
+            <input
+              type="file"
+              accept="image/*"
+              class="hidden"
+              :disabled="uploadingAvatar || dataForm?.id === undefined"
+              @change="handleAvatarChange"
+            />
+          </label>
+        </div>
+
+        <h2 class="mt-4 text-sm font-semibold text-ink">
+          {{ dataForm?.firstName || "Usuario" }} {{ dataForm?.lastName || "" }}
+        </h2>
+        <p class="mt-0.5 text-xs text-ink-muted">
+          {{ authData?.email || "sin-correo@speccly.io" }}
         </p>
       </div>
-      <span class="px-3 py-1 rounded-full text-xs font-bold bg-sky-50 text-sky-700 border border-sky-100">
-        Estudiante Activo
-      </span>
-    </div>
 
-    <div class="flex flex-col items-center p-6 sm:p-8 bg-white border border-slate-100 rounded-3xl shadow-xs">
-      <div class="relative">
-        <div class="w-24 h-24 rounded-full bg-slate-50 border-2 border-violet-500 flex items-center justify-center text-slate-400 overflow-hidden shadow-sm">
-          <UserIcon v-if="!dataForm.avatarURL?.trim()" class="w-12 h-12 text-slate-300" />
-          <img v-else :src="dataForm.avatarURL" alt="Avatar" class="w-full h-full object-cover" />
+      <form
+        class="space-y-4 rounded-2xl border border-border bg-canvas p-6"
+        @submit.prevent="handleClick"
+      >
+        <div class="border-b border-border-subtle pb-3">
+          <h2 class="text-sm font-semibold text-ink">Datos personales</h2>
         </div>
-        <label
-          class="absolute bottom-0 right-0 p-2 rounded-full bg-violet-600 text-white shadow-md hover:scale-110 transition cursor-pointer"
-          :class="{
-            'opacity-50 pointer-events-none cursor-not-allowed': uploadingAvatar || dataForm?.id === undefined,
-          }"
-          :title="dataForm?.id === undefined ? 'Completa tu perfil para subir una foto' : 'Cambiar foto de perfil'"
-        >
-          <Camera class="w-4 h-4" />
-          <input
-            type="file"
-            accept="image/*"
-            class="hidden"
-            :disabled="uploadingAvatar || dataForm?.id === undefined"
-            @change="handleAvatarChange"
+
+        <div class="grid grid-cols-1 gap-4 sm:grid-cols-2">
+          <MoleculesInputField
+            id="name"
+            v-model="dataForm.firstName"
+            label="Nombre"
+            required
+            type="text"
+            inputmode="text"
+            placeholder="Nombre"
           />
-        </label>
-      </div>
 
-      <h2 class="text-lg font-bold text-slate-900 mt-4">
-        {{ dataForm?.firstName || "Estudiante" }} {{ dataForm?.lastName || "" }}
-      </h2>
-      <p class="text-xs text-slate-500 mt-0.5">
-        {{ authData?.email || "correo@throughline.edu" }}
-      </p>
-     
+          <MoleculesInputField
+            id="lastName"
+            v-model="dataForm.lastName"
+            label="Apellido"
+            required
+            type="text"
+            inputmode="text"
+            placeholder="Apellido"
+          />
+        </div>
+
+        <div class="flex justify-end pt-2">
+          <button
+            type="submit"
+            class="ui-btn-primary h-9 px-5 text-xs disabled:opacity-60"
+            :disabled="loading"
+          >
+            Guardar cambios
+          </button>
+        </div>
+      </form>
+
+      <form
+        class="space-y-4 rounded-2xl border border-border bg-canvas p-6"
+        @submit.prevent="handleUpdatePassword"
+      >
+        <div class="border-b border-border-subtle pb-3">
+          <h2 class="text-sm font-semibold text-ink">Seguridad</h2>
+        </div>
+
+        <div class="grid grid-cols-1 gap-4 sm:grid-cols-2">
+          <MoleculesInputField
+            id="currentPassword"
+            v-model="currentPassword"
+            label="Contraseña actual"
+            required
+            type="password"
+            inputmode="text"
+            placeholder="Contraseña actual"
+          />
+
+          <MoleculesInputField
+            id="newPassword"
+            v-model="newPassword"
+            label="Nueva contraseña"
+            required
+            type="password"
+            inputmode="text"
+            placeholder="Nueva contraseña"
+          />
+        </div>
+
+        <div class="flex justify-end pt-2">
+          <button
+            type="submit"
+            class="ui-btn-primary h-9 px-5 text-xs disabled:opacity-60"
+            :disabled="passwordLoading"
+          >
+            Actualizar contraseña
+          </button>
+        </div>
+      </form>
     </div>
-
-    <form @submit.prevent="handleClick" class="bg-white border border-slate-100 rounded-3xl p-6 sm:p-8 space-y-4 shadow-xs">
-      <div class="border-b border-slate-100 pb-3 mb-4">
-        <h2 class="text-sm font-bold text-slate-900">Datos Personales del Estudiante</h2>
-        <p class="text-xs text-slate-400">Actualiza tu nombre y apellidos registrados en el sistema</p>
-      </div>
-
-      <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
-        <MoleculesInputField
-          label="Nombre"
-          id="name"
-          required
-          type="text"
-          inputmode="text"
-          v-model="dataForm.firstName"
-          placeholder="Nombre"
-        />
-
-        <MoleculesInputField
-          label="Apellido"
-          id="lastName"
-          required
-          type="text"
-          inputmode="text"
-          v-model="dataForm.lastName"
-          placeholder="Apellido"
-        />
-      </div>
-
-      <div class="pt-4 flex justify-end">
-        <button
-          type="submit"
-          class="px-6 py-2.5 bg-violet-600 hover:bg-violet-700 text-white rounded-xl text-xs font-bold shadow-sm shadow-violet-200 transition-all cursor-pointer disabled:opacity-60"
-          :disabled="loading"
-        >
-          Guardar Cambios
-        </button>
-      </div>
-    </form>
-
-    <form @submit.prevent="handleUpdatePassword" class="bg-white border border-slate-100 rounded-3xl p-6 sm:p-8 space-y-4 shadow-xs">
-      <div class="border-b border-slate-100 pb-3 mb-4">
-        <h2 class="text-sm font-bold text-slate-900">Seguridad de la Cuenta</h2>
-        <p class="text-xs text-slate-400">Cambia tu contraseña de acceso institucional</p>
-      </div>
-
-      <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
-        <MoleculesInputField
-          label="Contraseña Actual"
-          id="currentPassword"
-          required
-          type="password"
-          inputmode="text"
-          v-model="currentPassword"
-          placeholder="Contraseña actual"
-        />
-
-        <MoleculesInputField
-          label="Nueva Contraseña"
-          id="newPassword"
-          required
-          type="password"
-          inputmode="text"
-          v-model="newPassword"
-          placeholder="Nueva contraseña segura"
-        />
-      </div>
-
-      <div class="pt-4 flex justify-end">
-        <button
-          type="submit"
-          class="px-6 py-2.5 bg-slate-900 hover:bg-slate-800 text-white rounded-xl text-xs font-bold transition-all cursor-pointer disabled:opacity-60"
-          :disabled="passwordLoading"
-        >
-          Actualizar Contraseña
-        </button>
-      </div>
-    </form>
-  </div>
+  </section>
 </template>
 
 <script setup lang="ts">
 import { useToast } from "vue-toastification";
-import { User as UserIcon, Camera } from "lucide-vue-next";
+import { ArrowLeft, Camera, LogOut, User as UserIcon } from "lucide-vue-next";
 
 definePageMeta({
-  layout: "default",
+  layout: "spaces",
   requiresAuth: true,
-  roles: [4],
 });
 
 const toast = useToast();
@@ -178,6 +215,7 @@ const handleClick = async () => {
   let result = null;
 
   if (dataForm.value?.id === undefined) {
+    console.log("Entro al create")
     result = await userStore.create();
   } else {
     result = await userStore.update();
@@ -187,7 +225,7 @@ const handleClick = async () => {
     toast.success("Información del perfil actualizada correctamente.");
   } else {
     toast.error(
-      result?.getError?.msg || "Error al actualizar la información del usuario."
+      result?.getError?.msg || "Error al actualizar la información del usuario.",
     );
   }
 };
@@ -201,7 +239,7 @@ const handleUpdatePassword = async () => {
   passwordLoading.value = true;
   const result = await authStore.updatePassword(
     currentPassword.value,
-    newPassword.value
+    newPassword.value,
   );
   passwordLoading.value = false;
 
@@ -212,5 +250,10 @@ const handleUpdatePassword = async () => {
   } else {
     toast.error(result.getError?.msg || "No se pudo actualizar la contraseña.");
   }
+};
+
+const handleLogout = async () => {
+  await authStore.logout();
+  navigateTo("/");
 };
 </script>

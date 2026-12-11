@@ -1,34 +1,54 @@
 <template>
-  <div class="min-h-screen bg-[#f6f8fb] text-slate-800 font-sans flex items-center justify-center p-4 sm:p-6 lg:p-8">
-    <div
-      class="w-full max-w-[460px] bg-white rounded-3xl shadow-xl shadow-slate-200/60 border border-slate-100 p-8 sm:p-10">
-      <div class="flex flex-col items-center mb-6 text-center">
+  <div class="flex min-h-screen flex-col items-center justify-center bg-canvas px-4 py-8 text-ink">
+    <div class="ui-modal-card w-full max-w-[420px] p-7 sm:p-8">
+      <div class="mb-6 flex flex-col items-center text-center">
         <div
-          class="w-12 h-12 bg-violet-50 text-violet-600 rounded-2xl border border-violet-100 flex items-center justify-center shadow-xs mb-3">
-          <LockKeyhole class="w-6 h-6" />
+          class="mb-3 flex size-11 items-center justify-center rounded-full border border-border bg-canvas text-ink"
+        >
+          <LockKeyhole class="size-5" :stroke-width="1.75" />
         </div>
-        <h1 class="text-2xl font-extrabold text-slate-900 tracking-tight">Nueva Contraseña</h1>
-        <p class="text-xs text-slate-500 mt-1">
-          Ingresa tu nueva clave de acceso para Throughline Quiz.
+        <h1 class="text-xl font-semibold tracking-tight text-ink">
+          Nueva contraseña
+        </h1>
+        <p class="mt-1 text-xs text-ink-secondary">
+          Define tu nueva clave de acceso para Speccly.
         </p>
       </div>
 
-      <form @submit.prevent="handleSubmit" class="space-y-4">
-        <MoleculesInputField label="Nueva Contraseña" id="password" required type="password" inputmode="text"
-          v-model="newPassword" placeholder="••••••••" />
+      <form class="space-y-4" @submit.prevent="handleSubmit">
+        <MoleculesInputField
+          id="password"
+          v-model="newPassword"
+          label="Nueva contraseña"
+          required
+          type="password"
+          inputmode="text"
+          placeholder="••••••••"
+        />
 
-        <MoleculesInputField label="Confirmar Contraseña" id="confirmPassword" required type="password" inputmode="text"
-          v-model="confirmPassword" placeholder="••••••••" />
+        <MoleculesInputField
+          id="confirmPassword"
+          v-model="confirmPassword"
+          label="Confirmar contraseña"
+          required
+          type="password"
+          inputmode="text"
+          placeholder="••••••••"
+        />
 
-        <div class="pt-2">
-          <button type="submit" :disabled="loading"
-            class="w-full py-3 px-4 bg-violet-600 hover:bg-violet-700 text-white text-sm font-bold rounded-xl shadow-md shadow-violet-200 flex items-center justify-center gap-2 transition-all cursor-pointer disabled:opacity-60">
-            <span>{{ loading ? "Guardando..." : "Actualizar Contraseña" }}</span>
-          </button>
-        </div>
+        <button
+          type="submit"
+          :disabled="loading"
+          class="ui-btn-primary h-11 w-full text-xs disabled:opacity-60"
+        >
+          <span>{{ loading ? "Guardando..." : "Actualizar contraseña" }}</span>
+        </button>
 
-        <div class="text-center pt-3 border-t border-slate-100">
-          <NuxtLink to="/login" class="text-xs font-semibold text-slate-500 hover:text-violet-600 transition">
+        <div class="border-t border-border-subtle pt-4 text-center">
+          <NuxtLink
+            to="/login"
+            class="text-xs font-medium text-ink-secondary transition-colors hover:text-ink"
+          >
             Volver al inicio de sesión
           </NuxtLink>
         </div>
@@ -48,10 +68,15 @@ definePageMeta({
 const toast = useToast();
 const route = useRoute();
 const authStore = useAuthStore();
+const workspaceStore = useWorkspaceStore();
 const { loading } = storeToRefs(authStore);
 
 const newPassword = ref("");
 const confirmPassword = ref("");
+
+onMounted(() => {
+  workspaceStore.initTheme();
+});
 
 const setToast = (message: string, isError = false) => {
   if (isError) {

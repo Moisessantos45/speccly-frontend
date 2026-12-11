@@ -1,5 +1,5 @@
 interface User {
-  id: number;
+  id?: number;
   firstName: string;
   lastName: string;
   email: string;
@@ -7,7 +7,7 @@ interface User {
 }
 
 const initialUserState: User = {
-  id: 0,
+  id: undefined,
   firstName: "",
   lastName: "",
   email: "",

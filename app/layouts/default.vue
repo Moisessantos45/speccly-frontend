@@ -116,7 +116,7 @@ watch(
       <div class="flex min-h-0 flex-1 flex-col gap-4 overflow-y-auto pr-0.5">
         <div class="flex h-10 items-center justify-between px-1.5">
           <NuxtLink
-            to="/"
+            to="/spaces"
             class="flex min-w-0 items-center gap-2 rounded-full py-1.5 pr-2.5 text-xs font-medium text-ink-secondary transition-colors hover:bg-surface hover:text-ink"
             title="Volver a Mis Spaces"
           >
@@ -227,8 +227,9 @@ watch(
           </span>
         </button>
 
-        <div
-          class="flex items-center rounded-full border border-border bg-surface p-1.5"
+        <NuxtLink
+          to="/profile"
+          class="flex items-center rounded-full border border-border bg-surface p-1.5 transition-colors hover:bg-surface-subtle"
           :class="store.sidebarCollapsed ? 'justify-center' : 'gap-2.5 pr-3'"
         >
           <WorkspaceMemberAvatar
@@ -244,7 +245,7 @@ watch(
               {{ store.currentUser.email }}
             </p>
           </div>
-        </div>
+        </NuxtLink>
       </div>
     </aside>
 
@@ -348,11 +349,13 @@ watch(
             </div>
           </div>
 
-          <WorkspaceMemberAvatar
-            :initials="store.currentUser.initials"
-            :color="store.currentUser.avatarColor"
-            size="md"
-          />
+          <NuxtLink to="/profile" title="Mi Perfil">
+            <WorkspaceMemberAvatar
+              :initials="store.currentUser.initials"
+              :color="store.currentUser.avatarColor"
+              size="md"
+            />
+          </NuxtLink>
         </div>
       </header>
 

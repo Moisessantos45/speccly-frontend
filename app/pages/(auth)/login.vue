@@ -1,58 +1,81 @@
 <template>
-  <div class="min-h-screen bg-[#f6f8fb] text-slate-800 font-sans flex items-center justify-center p-4 sm:p-6 lg:p-8">
-    <div
-      class="w-full max-w-120 bg-white rounded-3xl shadow-xl shadow-slate-200/60 border border-slate-100 p-8 sm:p-10 relative">
-      <div class="flex flex-col items-center mb-8">
-        <div
-          class="w-12 h-12 rounded-2xl bg-violet-600 flex items-center justify-center text-white shadow-md shadow-violet-200 mb-3.5">
-          <BookOpen class="w-6 h-6" />
-        </div>
-        <div class="flex items-center gap-2">
-          <span class="text-2xl font-extrabold tracking-tight text-slate-900">Throughline</span>
-          <span class="px-2 py-0.5 text-[10px] font-bold bg-violet-100 text-violet-700 rounded-full">Quiz</span>
-        </div>
-        <p class="text-xs text-slate-500 mt-1.5 text-center font-medium">
-          Sistema de cuestionarios y evaluación educativa
+  <div class="flex min-h-screen flex-col items-center justify-center bg-canvas px-4 py-8 text-ink">
+    <div class="ui-modal-card w-full max-w-[420px] p-7 sm:p-8">
+      <div class="mb-6 flex flex-col items-center text-center">
+        <NuxtLink
+          to="/"
+          class="mb-3 flex size-11 items-center justify-center rounded-full bg-primary text-primary-fg shadow-ui-btn"
+        >
+          <span class="size-5 rounded-full border-2 border-current" />
+        </NuxtLink>
+        <h1 class="text-xl font-semibold tracking-tight text-ink">Iniciar sesión</h1>
+        <p class="mt-1 text-xs text-ink-secondary">
+          Accede a tus Spaces en Speccly
         </p>
       </div>
 
-      <form @submit.prevent="handleSubmit" class="space-y-4">
-        <MoleculesInputField label="Correo electrónico" id="email" required type="email" inputmode="email"
-          v-model="email" placeholder="admin@throughline.edu" />
+      <form class="space-y-4" @submit.prevent="handleSubmit">
+        <MoleculesInputField
+          id="email"
+          v-model="email"
+          label="Correo electrónico"
+          required
+          type="email"
+          inputmode="email"
+          placeholder="tu@correo.com"
+        />
 
-        <MoleculesInputField label="Contraseña" id="password" required type="password" inputmode="text"
-          v-model="password" placeholder="••••••••" />
+        <MoleculesInputField
+          id="password"
+          v-model="password"
+          label="Contraseña"
+          required
+          type="password"
+          inputmode="text"
+          placeholder="••••••••"
+        />
 
-        <div class="flex items-center justify-between pt-1">
-          <NuxtLink to="/forgot-password"
-            class="text-xs text-violet-600 hover:text-violet-700 font-semibold transition-colors">
+        <div class="flex items-center justify-end">
+          <NuxtLink
+            to="/forgot-password"
+            class="text-xs font-medium text-ink-secondary transition-colors hover:text-ink"
+          >
             ¿Olvidaste tu contraseña?
           </NuxtLink>
         </div>
 
-        <div v-if="accountNotVerified" class="bg-amber-50 rounded-2xl border border-amber-200/60 p-4 space-y-2 text-xs">
-          <p class="font-semibold text-amber-800">
+        <div
+          v-if="accountNotVerified"
+          class="space-y-2.5 rounded-2xl border border-tag-yellow-border bg-tag-yellow-bg p-4 text-xs"
+        >
+          <p class="font-semibold text-tag-yellow-fg">
             Tu cuenta aún no ha sido verificada.
           </p>
-          <button type="button" @click="resendVerification"
-            class="px-3 py-1.5 bg-white border border-amber-200 text-amber-700 font-semibold rounded-lg hover:bg-amber-100/50 transition-colors">
+          <button
+            type="button"
+            class="ui-btn-secondary h-8 px-3 text-2xs font-semibold"
+            @click="resendVerification"
+          >
             Reenviar correo de verificación
           </button>
         </div>
 
-        <div class="pt-2">
-          <button type="submit" :disabled="loading"
-            class="w-full py-3 px-4 bg-violet-600 hover:bg-violet-700 text-white text-sm font-bold rounded-xl shadow-md shadow-violet-200 flex items-center justify-center gap-2 transition-all cursor-pointer disabled:opacity-60">
-            <LogIn class="w-4 h-4" />
-            <span>{{ loading ? "Ingresando..." : "Iniciar Sesión" }}</span>
-          </button>
-        </div>
+        <button
+          type="submit"
+          :disabled="loading"
+          class="ui-btn-primary h-11 w-full text-xs disabled:opacity-60"
+        >
+          <LogIn class="size-4" :stroke-width="1.75" />
+          <span>{{ loading ? "Ingresando..." : "Iniciar sesión" }}</span>
+        </button>
 
-        <div class="pt-4 border-t border-slate-100 text-center">
-          <span class="text-xs text-slate-500">¿No tienes cuenta?</span>
-          <NuxtLink to="/register"
-            class="text-xs font-bold text-violet-600 hover:text-violet-700 ml-1.5 transition-colors">
-            Crear una cuenta nueva
+        <div class="border-t border-border-subtle pt-4 text-center text-xs text-ink-secondary">
+          ¿No tienes cuenta?
+          <NuxtLink
+            to="/register"
+            class="ml-1 font-semibold text-ink hover:underline"
+          >
+            Crear cuenta
           </NuxtLink>
         </div>
       </form>
@@ -61,7 +84,7 @@
 </template>
 
 <script setup lang="ts">
-import { BookOpen, LogIn } from "lucide-vue-next";
+import { LogIn } from "lucide-vue-next";
 import { useToast } from "vue-toastification";
 
 definePageMeta({
@@ -70,10 +93,15 @@ definePageMeta({
 
 const toast = useToast();
 const authStore = useAuthStore();
+const workspaceStore = useWorkspaceStore();
 const { accountNotVerified, loading } = storeToRefs(authStore);
 
 const email = ref("");
 const password = ref("");
+
+onMounted(() => {
+  workspaceStore.initTheme();
+});
 
 const handleSubmit = async () => {
   const result = await authStore.login(email.value, password.value);
@@ -86,9 +114,9 @@ const handleSubmit = async () => {
   }
 
   await authStore.getSession();
-  toast.success("¡Inicio de sesión exitoso! Redirigiendo...");
+  toast.success("¡Inicio de sesión exitoso!");
 
-  navigateTo("/profile")
+  navigateTo("/spaces");
 };
 
 const resendVerification = () => {

@@ -1,11 +1,35 @@
 <script setup lang="ts">
-import { Moon, Sun } from "lucide-vue-next";
+import { LogOut, Moon, Sun } from "lucide-vue-next";
 
 const store = useWorkspaceStore();
+const authStore = useAuthStore();
+const userStore = useUserStore();
+
+const displayName = computed(() => {
+  const first = userStore.dataForm?.firstName?.trim();
+  const last = userStore.dataForm?.lastName?.trim();
+  if (first || last) return `${first ?? ""} ${last ?? ""}`.trim();
+  return store.currentUser.name;
+});
+
+const displayInitials = computed(() => {
+  const parts = displayName.value.split(" ").filter(Boolean);
+  return (
+    parts
+      .slice(0, 2)
+      .map((p) => p[0]?.toUpperCase() ?? "")
+      .join("") || store.currentUser.initials
+  );
+});
 
 onMounted(() => {
   store.initTheme();
 });
+
+async function handleLogout() {
+  await authStore.logout();
+  navigateTo("/");
+}
 </script>
 
 <template>
@@ -13,7 +37,7 @@ onMounted(() => {
     <header
       class="sticky top-0 z-30 flex h-topbar shrink-0 items-center justify-between border-b border-border bg-canvas/95 px-4 backdrop-blur-xs sm:px-8"
     >
-      <NuxtLink to="/" class="flex items-center gap-2.5">
+      <NuxtLink to="/spaces" class="flex items-center gap-2.5">
         <span
           class="flex size-7 items-center justify-center rounded-full bg-primary text-primary-fg shadow-ui-btn"
         >
@@ -24,7 +48,7 @@ onMounted(() => {
         </span>
       </NuxtLink>
 
-      <div class="flex items-center gap-2.5">
+      <div class="flex items-center gap-2">
         <button
           type="button"
           class="ui-btn-secondary size-9 p-0 text-ink-secondary hover:text-ink"
@@ -35,18 +59,28 @@ onMounted(() => {
           <Moon v-else class="size-4" :stroke-width="1.75" />
         </button>
 
-        <div
-          class="flex items-center gap-2 rounded-full border border-border bg-surface py-1 pl-1 pr-3"
+        <NuxtLink
+          to="/profile"
+          class="flex items-center gap-2 rounded-full border border-border bg-surface py-1 pl-1 pr-3 transition-colors hover:bg-surface-subtle"
         >
           <WorkspaceMemberAvatar
-            :initials="store.currentUser.initials"
+            :initials="displayInitials"
             :color="store.currentUser.avatarColor"
             size="sm"
           />
           <span class="hidden text-xs font-medium text-ink sm:inline">
-            {{ store.currentUser.name }}
+            {{ displayName }}
           </span>
-        </div>
+        </NuxtLink>
+
+        <button
+          type="button"
+          class="ui-btn-secondary size-9 p-0 text-ink-secondary hover:text-ink"
+          title="Cerrar sesión"
+          @click="handleLogout"
+        >
+          <LogOut class="size-4" :stroke-width="1.75" />
+        </button>
       </div>
     </header>
 

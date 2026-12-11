@@ -4,6 +4,7 @@ const mapperUser = (data: Record<string, unknown>): User => {
     firstName: getString(data.first_name),
     lastName: getString(data.last_name),
     email: getString(data.email),
+    avatarURL: getString(data.avatar_url),
   };
 };
 
