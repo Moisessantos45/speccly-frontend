@@ -3,7 +3,12 @@ export const useSpaceStore = defineStore("space", () => {
   const paginated = reactive<Pagination>(
     structuredClone(initialPaginationState),
   );
+  const paginatedMembers = reactive<Pagination>(
+    structuredClone(initialPaginationState),
+  );
+  const roles = ref<BaseDropdownOption[]>([]);
   const types = ref<BaseDropdownOption[]>([]);
+  const statusesMember = ref<BaseDropdownOption[]>([]);
   const spacesList = ref<Space[]>([]);
   const currentSpace = ref<Space | null>(null);
   const membersList = ref<SpaceMemberItem[]>([]);
@@ -18,6 +23,26 @@ export const useSpaceStore = defineStore("space", () => {
 
   const resetInviteForm = () => {
     Object.assign(inviteForm, structuredClone(initialInviteMemberForm));
+  };
+
+  const getSpaceRoles = async () => {
+    return await exec(() => apiAuth.get("/spaces/roles"), {
+      mapper(res) {
+        const extractedData = res.data.data ?? [];
+        if (!extractedData) {
+          throw new Error(
+            "Error al obtener los roles de espacio. Por favor, intenta de nuevo.",
+          );
+        }
+
+        return extractedData.map(mapperGenericDropdownOption);
+      },
+      onSuccess: (data) => {
+        // roles.value = transformToDropdownOptions(data);
+        roles.value = data;
+      },
+      onError: (_) => {},
+    });
   };
 
   const getSpaceTypes = async () => {
@@ -39,6 +64,25 @@ export const useSpaceStore = defineStore("space", () => {
     });
   };
 
+  const getSpaceStatusesMember = async () => {
+    return await exec(() => apiAuth.get("/spaces/members/statuses"), {
+      mapper(res) {
+        const extractedData = res.data.data ?? [];
+        if (!extractedData) {
+          throw new Error(
+            "Error al obtener los estados de los miembros. Por favor, intenta de nuevo.",
+          );
+        }
+
+        return extractedData.map(mapperGenericDropdownOption);
+      },
+      onSuccess: (data) => {
+        statusesMember.value = transformToDropdownOptions(data, "Todos");
+      },
+      onError: (_) => {},
+    });
+  };
+
   const getSpaces = async () => {
     return await exec(
       () =>
@@ -51,11 +95,6 @@ export const useSpaceStore = defineStore("space", () => {
       {
         mapper(res) {
           const extractedData = res.data.data.data ?? [];
-          if (!extractedData) {
-            throw new Error(
-              "Error al obtener los espacios. Por favor, intenta de nuevo.",
-            );
-          }
 
           return {
             data: extractedData.map(mapperSpace),
@@ -65,6 +104,34 @@ export const useSpaceStore = defineStore("space", () => {
         onSuccess: (data) => {
           spacesList.value = data.data;
           Object.assign(paginated, structuredClone(data.pagination));
+        },
+        onError: (_) => {},
+      },
+    );
+  };
+
+  const getSpaceMembers = async (slug: string) => {
+    return await exec(
+      () =>
+        apiAuth.get(`/spaces/members/${slug}`, {
+          params: {
+            page: paginatedMembers.page,
+            page_size: paginatedMembers.pageSize,
+            state: paginatedMembers.state,
+          },
+        }),
+      {
+        mapper(res) {
+          const extractedData = res.data.data.data ?? [];
+
+          return {
+            data: extractedData.map(mapperSpaceMember),
+            pagination: mapperPagination(res.data.data.paginate),
+          };
+        },
+        onSuccess: (data) => {
+          membersList.value = data.data;
+          Object.assign(paginatedMembers, structuredClone(data.pagination));
         },
         onError: (_) => {},
       },
@@ -172,20 +239,6 @@ export const useSpaceStore = defineStore("space", () => {
     });
   };
 
-  const getSpaceMembers = async (slug: string) => {
-    return await exec(() => apiAuth.get(`/spaces/members/${slug}`), {
-      mapper(res) {
-        const raw = res.data?.data;
-        const list = Array.isArray(raw) ? raw : Array.isArray(raw?.data) ? raw.data : [];
-        return list.map(mapperSpaceMember);
-      },
-      onSuccess: (data) => {
-        membersList.value = data;
-      },
-      onError: (_) => {},
-    });
-  };
-
   const joinSpace = async (invitationId: string) => {
     return await exec(
       () =>
@@ -234,19 +287,7 @@ export const useSpaceStore = defineStore("space", () => {
           return res.data.message ?? "Miembro agregado correctamente.";
         },
         onSuccess: () => {
-          const exists = membersList.value.some(
-            (m) => m.email.toLowerCase() === email.toLowerCase(),
-          );
-          if (!exists) {
-            membersList.value.unshift({
-              authId: 0,
-              name: email.split("@")[0] || email,
-              email,
-              roleId,
-              statusId: 1,
-            });
-          }
-          resetInviteForm();
+          getSpaceMembers(slug);
         },
         onError: (_) => {},
       },
@@ -295,11 +336,12 @@ export const useSpaceStore = defineStore("space", () => {
             );
           }
 
-          return res.data.message ?? "Rol del miembro actualizado correctamente.";
+          return (
+            res.data.message ?? "Rol del miembro actualizado correctamente."
+          );
         },
         onSuccess: () => {
-          const target = membersList.value.find((m) => m.authId === memberAuthId);
-          if (target) target.roleId = roleId;
+          getSpaceMembers(slug);
         },
         onError: (_) => {},
       },
@@ -330,8 +372,7 @@ export const useSpaceStore = defineStore("space", () => {
           );
         },
         onSuccess: () => {
-          const target = membersList.value.find((m) => m.authId === memberAuthId);
-          if (target) target.statusId = statusId;
+          getSpaceMembers(slug);
         },
         onError: (_) => {},
       },
@@ -341,7 +382,10 @@ export const useSpaceStore = defineStore("space", () => {
   return {
     loading,
     paginated,
+    paginatedMembers,
+    roles,
     types,
+    statusesMember,
     spacesList,
     currentSpace,
     membersList,
@@ -349,7 +393,9 @@ export const useSpaceStore = defineStore("space", () => {
     inviteForm,
     resetFormData,
     resetInviteForm,
+    getSpaceRoles,
     getSpaceTypes,
+    getSpaceStatusesMember,
     getSpaces,
     getSpaceById,
     getSpaceBySlug,

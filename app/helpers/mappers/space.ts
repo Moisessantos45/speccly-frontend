@@ -15,17 +15,15 @@ const mapperSpace = (data: Record<string, unknown>): Space => {
 };
 
 const mapperSpaceMember = (data: Record<string, unknown>): SpaceMemberItem => {
-  const firstName = getString(data.first_name);
-  const lastName = getString(data.last_name);
-  const fullName =
-    getString(data.name) || `${firstName} ${lastName}`.trim() || getString(data.email);
-
   return {
-    authId: getNumber(data.auth_id || data.member_auth_id || data.id),
-    name: fullName,
+    id: getNumber(data.id),
+    authId: getNumber(data.auth_id),
+    name: getString(data.name),
     email: getString(data.email),
-    roleId: getNumber(data.role_id, 3),
-    statusId: getNumber(data.status_id, 1),
+    roleName: getString(data.role_name),
+    roleId: getNumber(data.role_id),
+    statusId: getNumber(data.status_id),
+    joinedAt: getString(data.joined_at),
   };
 };
 

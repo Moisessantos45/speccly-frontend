@@ -1,17 +1,17 @@
 <template>
   <nav
     v-if="totalPages > 1"
-    class="flex items-center justify-center gap-2 mt-6 px-2"
+    class="mt-6 flex items-center justify-center gap-2 px-2"
     aria-label="Paginación"
   >
     <button
       id="prev-page"
       type="button"
       :disabled="page <= 1"
-      class="h-9 inline-flex items-center gap-1.5 bg-console-surface border border-console-border rounded-lg px-3.5 text-xs font-medium text-console-muted hover:text-console-ink hover:bg-console-bg transition-colors disabled:opacity-40 disabled:cursor-not-allowed font-inter"
+      class="ui-btn-secondary h-8 gap-1 px-3.5 text-xs disabled:cursor-not-allowed disabled:opacity-40"
       @click="changePage(page - 1)"
     >
-      <ChevronLeft :size="15" />
+      <ChevronLeft :size="14" />
       <span>Anterior</span>
     </button>
 
@@ -21,11 +21,11 @@
         :key="item"
         :id="`page-${item}`"
         type="button"
-        class="w-9 h-9 rounded-lg text-xs font-medium transition-colors font-inter flex items-center justify-center border"
+        class="flex size-8 items-center justify-center rounded-full border text-xs font-medium tabular-nums transition-colors"
         :class="
           item === page
-            ? 'bg-console-primary-soft text-console-primary border-console-primary-mid font-semibold'
-            : 'bg-console-surface border-console-border text-console-muted hover:bg-console-bg hover:text-console-ink'
+            ? 'border-transparent bg-primary font-semibold text-primary-fg shadow-ui-btn'
+            : 'border-border bg-surface text-ink-secondary hover:bg-surface-subtle hover:text-ink'
         "
         @click="changePage(item)"
       >
@@ -37,17 +37,16 @@
       id="next-page"
       type="button"
       :disabled="page >= totalPages"
-      class="h-9 inline-flex items-center gap-1.5 bg-console-surface border border-console-border rounded-lg px-3.5 text-xs font-medium text-console-muted hover:text-console-ink hover:bg-console-bg transition-colors disabled:opacity-40 disabled:cursor-not-allowed font-inter"
+      class="ui-btn-secondary h-8 gap-1 px-3.5 text-xs disabled:cursor-not-allowed disabled:opacity-40"
       @click="changePage(page + 1)"
     >
       <span>Siguiente</span>
-      <ChevronRight :size="15" />
+      <ChevronRight :size="14" />
     </button>
   </nav>
 </template>
 
 <script setup lang="ts">
-import { computed } from "vue";
 import { ChevronLeft, ChevronRight } from "lucide-vue-next";
 
 const props = defineProps<{

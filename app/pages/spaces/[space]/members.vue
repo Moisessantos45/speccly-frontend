@@ -1,31 +1,16 @@
 <template>
   <section class="ui-workspace-card">
     <div
-      class="flex flex-wrap items-center justify-between gap-4 border-b border-border px-6 py-4"
+      class="flex flex-wrap items-center justify-end gap-4 border-b border-border px-6 py-4"
     >
-      <h1 class="text-base font-semibold tracking-tight text-ink">
-        Equipo · {{ spaceTitle }}
-      </h1>
-
-      <div class="flex flex-wrap items-center gap-2">
-        <button
-          type="button"
-          class="ui-btn-secondary h-8 px-3.5 text-xs"
-          @click="showResendModal = true"
-        >
-          <RefreshCw class="size-3.5" :stroke-width="1.75" />
-          Reenviar invitación
-        </button>
-
-        <button
-          type="button"
-          class="ui-btn-primary h-8 px-4 text-xs"
-          @click="openInviteModal"
-        >
-          <MailPlus class="size-3.5" :stroke-width="1.75" />
-          Invitar por correo
-        </button>
-      </div>
+      <button
+        type="button"
+        class="ui-btn-primary h-8 px-4 text-xs"
+        @click="openInviteModal"
+      >
+        <MailPlus class="size-3.5" :stroke-width="1.75" />
+        Invitar por correo
+      </button>
     </div>
 
     <div
@@ -35,21 +20,17 @@
         class="inline-flex items-center rounded-full border border-border bg-canvas p-1"
       >
         <button
-          v-for="tab in [
-            { id: 'all', label: `Todos (${membersList.length})` },
-            { id: 'active', label: `Activos (${activeCount})` },
-            { id: 'pending', label: `Pendientes (${pendingCount})` },
-            { id: 'inactive', label: `Inactivos (${inactiveCount})` },
-          ] as const"
+          v-for="tab in statusesMember"
           :key="tab.id"
           type="button"
-          class="rounded-full px-3.5 py-1 text-2xs font-medium tabular-nums transition-all"
+          :disabled="loading"
+          class="rounded-full px-3.5 py-1 text-2xs font-medium tabular-nums transition-all disabled:opacity-60"
           :class="
-            activeTab === tab.id
+            activeStateId === tab.id
               ? 'border border-border bg-surface text-ink shadow-ui-xs'
               : 'border border-transparent text-ink-secondary hover:text-ink'
           "
-          @click="activeTab = tab.id"
+          @click="changePage(1, tab.id)"
         >
           {{ tab.label }}
         </button>
@@ -57,10 +38,12 @@
     </div>
 
     <div
-      v-if="!filteredMembers.length"
+      v-if="!membersList.length"
       class="flex flex-col items-center justify-center gap-3 px-6 py-14 text-center"
     >
-      <p class="text-sm font-semibold text-ink">No hay miembros en esta vista</p>
+      <p class="text-sm font-semibold text-ink">
+        No hay miembros en esta vista
+      </p>
       <p class="text-xs text-ink-muted">
         Invita colaboradores por correo electrónico para trabajar en este Space.
       </p>
@@ -74,103 +57,92 @@
       </button>
     </div>
 
-    <div v-else class="overflow-x-auto">
-      <table class="w-full min-w-175 border-collapse text-left">
-        <thead>
-          <tr class="border-b border-border-subtle text-2xs font-semibold text-ink-muted">
-            <th class="px-6 py-3">Integrante</th>
-            <th class="px-4 py-3">Rol</th>
-            <th class="px-4 py-3">Estado</th>
-            <th class="px-6 py-3 text-right">Acciones</th>
-          </tr>
-        </thead>
+    <div v-else class="pb-5">
+      <div class="overflow-x-auto">
+        <table class="w-full min-w-175 border-collapse text-left">
+          <thead>
+            <tr
+              class="border-b border-border-subtle text-2xs font-semibold text-ink-muted"
+            >
+              <th class="px-6 py-3">Integrante</th>
+              <th class="px-4 py-3">Rol</th>
+              <th class="px-4 py-3">Estado</th>
+              <th class="px-6 py-3 text-right">Acciones</th>
+            </tr>
+          </thead>
 
-        <tbody class="divide-y divide-border-subtle">
-          <tr
-            v-for="member in filteredMembers"
-            :key="member.authId || member.email"
-            class="transition-colors hover:bg-canvas/60"
-          >
-            <td class="px-6 py-3.5">
-              <div class="flex items-center gap-3">
-                <span
-                  class="inline-flex size-8 shrink-0 items-center justify-center rounded-full border border-border bg-canvas text-xs font-semibold text-ink"
-                >
-                  {{ getInitials(member.name) }}
-                </span>
-                <div class="min-w-0">
-                  <p class="truncate text-xs font-semibold text-ink">
-                    {{ member.name }}
-                  </p>
-                  <p class="truncate text-2xs text-ink-muted">
-                    {{ member.email }}
-                  </p>
+          <tbody class="divide-y divide-border-subtle">
+            <tr
+              v-for="member in membersList"
+              :key="member.authId || member.email"
+              class="transition-colors hover:bg-canvas/60"
+            >
+              <td class="px-6 py-3.5">
+                <div class="flex items-center gap-3">
+                  <span
+                    class="inline-flex size-8 shrink-0 items-center justify-center rounded-full border border-border bg-canvas text-xs font-semibold text-ink"
+                  >
+                    {{ getInitials(member.name) }}
+                  </span>
+                  <div class="min-w-0">
+                    <p class="truncate text-xs font-semibold text-ink">
+                      {{ member.name }}
+                    </p>
+                    <p class="truncate text-2xs text-ink-muted">
+                      {{ member.email }}
+                    </p>
+                  </div>
                 </div>
-              </div>
-            </td>
+              </td>
 
-            <td class="px-4 py-3.5">
-              <div class="w-40">
-                <AtomsDynamicDropdown
-                  :model-value="member.roleId"
-                  :options="SPACE_ROLE_OPTIONS"
-                  :disabled="!member.authId || loading"
-                  @change="handleRoleChange(member, $event)"
-                />
-              </div>
-            </td>
+              <td class="px-4 py-3.5">
+                <div class="w-40">
+                  <AtomsDynamicDropdown
+                    :model-value="member.roleId"
+                    :options="roles"
+                    :disabled="!member.authId || loading"
+                    @change="handleRoleChange(member, $event)"
+                  />
+                </div>
+              </td>
 
-            <td class="px-4 py-3.5">
-              <span
-                class="inline-flex items-center gap-1.5 rounded-full border border-border bg-canvas px-2.5 py-0.5 text-[11px] font-medium text-ink"
-              >
-                <span
-                  class="size-1.5 rounded-full"
-                  :class="getStatusDotClass(member.statusId)"
-                />
-                {{ getStatusLabel(member.statusId) }}
-              </span>
-            </td>
+              <td class="px-4 py-3.5">
+                <div class="w-40">
+                  <AtomsDynamicDropdown
+                    :model-value="member.statusId"
+                    :options="selectableStatuses"
+                    :disabled="!member.authId || loading"
+                    @change="handleStatusSelect(member, $event)"
+                  />
+                </div>
+              </td>
 
-            <td class="px-6 py-3.5">
-              <div class="flex items-center justify-end gap-2">
-                <button
-                  v-if="member.statusId === 1"
-                  type="button"
-                  :disabled="loading"
-                  class="ui-btn-secondary h-7 px-3 text-2xs font-semibold disabled:opacity-50"
-                  @click="handleResend(member.email)"
-                >
-                  <RefreshCw class="size-3" :stroke-width="1.75" />
-                  Reenviar
-                </button>
+              <td class="px-6 py-3.5">
+                <div class="flex items-center justify-end">
+                  <button
+                    v-if="member.statusId === 1"
+                    type="button"
+                    :disabled="loading"
+                    class="ui-btn-secondary h-8 px-3 text-2xs font-semibold disabled:opacity-50"
+                    @click="handleResend(member.email)"
+                  >
+                    <RefreshCw class="size-3" :stroke-width="1.75" />
+                    Reenviar invitación
+                  </button>
+                  <span v-else class="text-xs text-ink-faint">—</span>
+                </div>
+              </td>
+            </tr>
+          </tbody>
+        </table>
+      </div>
 
-                <button
-                  v-if="member.authId && member.statusId !== 3"
-                  type="button"
-                  :disabled="loading"
-                  class="ui-btn-secondary h-7 px-3 text-2xs font-semibold hover:border-tag-red-border hover:bg-tag-red-bg hover:text-tag-red-fg disabled:opacity-50"
-                  @click="askStatusChange(member, 3)"
-                >
-                  <UserX class="size-3" :stroke-width="1.75" />
-                  Desactivar
-                </button>
-
-                <button
-                  v-if="member.authId && member.statusId === 3"
-                  type="button"
-                  :disabled="loading"
-                  class="ui-btn-secondary h-7 px-3 text-2xs font-semibold disabled:opacity-50"
-                  @click="askStatusChange(member, 2)"
-                >
-                  <UserCheck class="size-3" :stroke-width="1.75" />
-                  Activar
-                </button>
-              </div>
-            </td>
-          </tr>
-        </tbody>
-      </table>
+      <MoleculesPageNavigator
+        :total="spaceStore.paginatedMembers.total"
+        :page="spaceStore.paginatedMembers.page"
+        :total-pages="spaceStore.paginatedMembers.totalPages"
+        :change-page="(newPage: number) => changePage(newPage)"
+      />
     </div>
 
     <MoleculesBaseModal
@@ -194,12 +166,14 @@
         />
 
         <div>
-          <label class="mb-1.5 block px-1 text-xs font-medium text-ink-secondary">
+          <label
+            class="mb-1.5 block px-1 text-xs font-medium text-ink-secondary"
+          >
             Rol en el Space
           </label>
           <AtomsDynamicDropdown
             v-model="spaceStore.inviteForm.roleId"
-            :options="SPACE_ROLE_OPTIONS"
+            :options="roles"
             default-label="Seleccionar rol..."
           />
         </div>
@@ -207,44 +181,9 @@
     </MoleculesBaseModal>
 
     <MoleculesBaseModal
-      :hidden="showResendModal"
-      title="Reenviar invitación pendiente"
-      :confirm-label="loading ? 'Reenviando...' : 'Reenviar correo'"
-      :disabled="loading"
-      width="420px"
-      @cancel="showResendModal = false"
-      @confirm="handleResend(resendEmailInput)"
-    >
-      <form class="space-y-3" @submit.prevent="handleResend(resendEmailInput)">
-        <p class="text-xs text-ink-secondary">
-          Se generará un nuevo enlace con vigencia de 24 horas e invalidará el anterior.
-        </p>
-        <MoleculesInputField
-          id="resend-invite-email"
-          v-model="resendEmailInput"
-          label="Correo del invitado"
-          required
-          type="email"
-          inputmode="email"
-          placeholder="colaborador@empresa.com"
-        />
-      </form>
-    </MoleculesBaseModal>
-
-    <MoleculesBaseModal
       :hidden="Boolean(memberToToggleStatus)"
-      :title="
-        memberToToggleStatus?.nextStatus === 3
-          ? 'Desactivar miembro'
-          : 'Activar miembro'
-      "
-      :confirm-label="
-        loading
-          ? 'Actualizando...'
-          : memberToToggleStatus?.nextStatus === 3
-            ? 'Desactivar'
-            : 'Activar'
-      "
+      title="Cambiar estado del miembro"
+      :confirm-label="loading ? 'Actualizando...' : 'Confirmar'"
       :disabled="loading"
       width="420px"
       @cancel="memberToToggleStatus = null"
@@ -266,7 +205,7 @@
 
 <script setup lang="ts">
 import { useToast } from "vue-toastification";
-import { MailPlus, RefreshCw, UserCheck, UserX } from "lucide-vue-next";
+import { MailPlus, RefreshCw } from "lucide-vue-next";
 
 definePageMeta({
   layout: "space",
@@ -276,48 +215,19 @@ definePageMeta({
 const route = useRoute();
 const toast = useToast();
 const spaceStore = useSpaceStore();
-const workspaceStore = useWorkspaceStore();
-const { currentSpace, membersList, loading } = storeToRefs(spaceStore);
+const { roles, membersList, statusesMember, loading } = storeToRefs(spaceStore);
 
-type MemberTab = "all" | "active" | "pending" | "inactive";
-const activeTab = ref<MemberTab>("all");
 const showInviteModal = ref(false);
-const showResendModal = ref(false);
-const resendEmailInput = ref("");
-const memberToToggleStatus = ref<{ member: SpaceMemberItem; nextStatus: number } | null>(null);
+const memberToToggleStatus = ref<{
+  member: SpaceMemberItem;
+  nextStatus: number;
+} | null>(null);
 
 const spaceSlug = computed(() =>
   typeof route.params.space === "string" ? route.params.space : "",
 );
 
-const spaceTitle = computed(
-  () => currentSpace.value?.name || workspaceStore.activeSpace.name,
-);
-
-const activeCount = computed(
-  () => membersList.value.filter((m) => m.statusId === 2).length,
-);
-const pendingCount = computed(
-  () => membersList.value.filter((m) => m.statusId === 1).length,
-);
-const inactiveCount = computed(
-  () => membersList.value.filter((m) => m.statusId === 3).length,
-);
-
-const filteredMembers = computed(() => {
-  const q = workspaceStore.globalSearch.trim().toLowerCase();
-  return membersList.value.filter((m) => {
-    if (activeTab.value === "active" && m.statusId !== 2) return false;
-    if (activeTab.value === "pending" && m.statusId !== 1) return false;
-    if (activeTab.value === "inactive" && m.statusId !== 3) return false;
-    if (q) {
-      return (
-        m.name.toLowerCase().includes(q) || m.email.toLowerCase().includes(q)
-      );
-    }
-    return true;
-  });
-});
+const activeStateId = computed(() => spaceStore.paginatedMembers.state ?? 0);
 
 const getInitials = (name: string) => {
   return (
@@ -331,25 +241,52 @@ const getInitials = (name: string) => {
 };
 
 const getStatusLabel = (statusId: number) => {
-  return SPACE_STATUS_OPTIONS.find((s) => s.id === statusId)?.label ?? "Pendiente";
+  return (
+    statusesMember.value.find((s) => s.id === statusId)?.label ??
+    "Pendiente"
+  );
 };
 
-const getStatusDotClass = (statusId: number) => {
-  if (statusId === 2) return "bg-tag-emerald-fg";
-  if (statusId === 1) return "bg-tag-yellow-fg";
-  return "bg-ink-faint";
+const selectableStatuses = computed(() => {
+  return statusesMember.value.filter((s) => s.id !== 0);
+});
+
+const changePage = (newPage: number, statusId?: number) => {
+  if (loading.value || !spaceSlug.value) return;
+
+  if (statusId !== undefined) {
+    spaceStore.paginatedMembers.state = statusId === 0 ? undefined : statusId;
+  }
+
+  if (
+    statusId === undefined &&
+    (newPage < 1 || newPage > spaceStore.paginatedMembers.totalPages)
+  ) {
+    return;
+  }
+
+  spaceStore.paginatedMembers.page = newPage;
+  spaceStore.getSpaceMembers(spaceSlug.value);
 };
 
 const loadData = async () => {
   if (!spaceSlug.value) return;
+  spaceStore.paginatedMembers.page = 1;
+  spaceStore.paginatedMembers.state = undefined;
   await Promise.allSettled([
+    spaceStore.getSpaceRoles(),
     spaceStore.getSpaceBySlug(spaceSlug.value),
+    spaceStore.getSpaceStatusesMember(),
     spaceStore.getSpaceMembers(spaceSlug.value),
   ]);
 };
 
 const openInviteModal = () => {
   spaceStore.resetInviteForm();
+  const defaultRole = roles.value[0]?.id;
+  if (defaultRole) {
+    spaceStore.inviteForm.roleId = defaultRole;
+  }
   showInviteModal.value = true;
 };
 
@@ -369,24 +306,22 @@ const handleInviteSubmit = async () => {
 };
 
 const handleResend = async (email: string) => {
-  if (!email.trim()) {
-    toast.error("Ingresa el correo del usuario invitado.");
-    return;
-  }
+  if (!email.trim()) return;
 
   const result = await spaceStore.resendInvitation(spaceSlug.value, email);
   if (result.isSuccess) {
     toast.success(result.getValue || "Invitación reenviada correctamente.");
-    showResendModal.value = false;
-    resendEmailInput.value = "";
   } else {
     toast.error(result.getError?.msg || "No se pudo reenviar la invitación.");
   }
 };
 
-const handleRoleChange = async (member: SpaceMemberItem, value: string | number) => {
+const handleRoleChange = async (
+  member: SpaceMemberItem,
+  value: string | number,
+) => {
   const newRoleId = Number(value);
-  if (!member.authId || !newRoleId) return;
+  if (!member.authId || !newRoleId || newRoleId === member.roleId) return;
 
   const result = await spaceStore.updateMemberRole(
     spaceSlug.value,
@@ -400,7 +335,12 @@ const handleRoleChange = async (member: SpaceMemberItem, value: string | number)
   }
 };
 
-const askStatusChange = (member: SpaceMemberItem, nextStatus: number) => {
+const handleStatusSelect = (
+  member: SpaceMemberItem,
+  value: string | number,
+) => {
+  const nextStatus = Number(value);
+  if (!member.authId || !nextStatus || nextStatus === member.statusId) return;
   memberToToggleStatus.value = { member, nextStatus };
 };
 

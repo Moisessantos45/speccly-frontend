@@ -16,11 +16,12 @@ const mapperGenericDropdownOption = (
 
 const transformToDropdownOptions = (
   data: BaseDropdownOption[],
+  defaultLabel = "Ninguno",
 ): BaseDropdownOption[] => {
   return [
     {
       id: 0,
-      label: "Ninguno",
+      label: defaultLabel,
     },
     ...data,
   ];

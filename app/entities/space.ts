@@ -21,11 +21,14 @@ interface FormSpace {
 }
 
 interface SpaceMemberItem {
+  id: number;
   authId: number;
   name: string;
   email: string;
+  roleName: string;
   roleId: number;
   statusId: number;
+  joinedAt: string;
 }
 
 interface InviteMemberForm {
