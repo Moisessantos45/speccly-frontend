@@ -1,42 +1,3 @@
-<script setup lang="ts">
-import { ArrowRight, LogOut, Moon, Sun } from "lucide-vue-next";
-
-const route = useRoute();
-const store = useWorkspaceStore();
-const authStore = useAuthStore();
-const userStore = useUserStore();
-const { authenticated } = storeToRefs(authStore);
-
-const displayName = computed(() => {
-  const first = userStore.dataForm?.firstName?.trim();
-  const last = userStore.dataForm?.lastName?.trim();
-  if (first || last) return `${first ?? ""} ${last ?? ""}`.trim();
-  return userStore.dataForm?.email?.split("@")[0] || store.currentUser.name;
-});
-
-const displayInitials = computed(() => {
-  const parts = displayName.value.split(" ").filter(Boolean);
-  return (
-    parts
-      .slice(0, 2)
-      .map((p) => p[0]?.toUpperCase() ?? "")
-      .join("") || store.currentUser.initials
-  );
-});
-
-const showSpacesButton = computed(
-  () => authenticated.value && route.path === "/",
-);
-
-onMounted(() => {
-  store.initTheme();
-});
-
-async function handleLogout() {
-  await authStore.logout();
-  navigateTo("/");
-}
-</script>
 
 <template>
   <div class="flex min-h-screen flex-col bg-canvas text-ink">
@@ -117,3 +78,43 @@ async function handleLogout() {
     </footer>
   </div>
 </template>
+
+<script setup lang="ts">
+import { ArrowRight, LogOut, Moon, Sun } from "lucide-vue-next";
+
+const route = useRoute();
+const store = useWorkspaceStore();
+const authStore = useAuthStore();
+const userStore = useUserStore();
+const { authenticated } = storeToRefs(authStore);
+
+const displayName = computed(() => {
+  const first = userStore.dataForm?.firstName?.trim();
+  const last = userStore.dataForm?.lastName?.trim();
+  if (first || last) return `${first ?? ""} ${last ?? ""}`.trim();
+  return userStore.dataForm?.email?.split("@")[0] || store.currentUser.name;
+});
+
+const displayInitials = computed(() => {
+  const parts = displayName.value.split(" ").filter(Boolean);
+  return (
+    parts
+      .slice(0, 2)
+      .map((p) => p[0]?.toUpperCase() ?? "")
+      .join("") || store.currentUser.initials
+  );
+});
+
+const showSpacesButton = computed(
+  () => authenticated.value && route.path === "/",
+);
+
+onMounted(() => {
+  store.initTheme();
+});
+
+async function handleLogout() {
+  await authStore.logout();
+  navigateTo("/");
+}
+</script>
