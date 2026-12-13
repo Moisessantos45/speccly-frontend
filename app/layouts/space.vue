@@ -231,7 +231,7 @@
                   class="flex w-full items-start gap-2 rounded-xl border border-border-subtle bg-canvas p-2.5 text-left transition-colors hover:bg-surface-subtle"
                   @click="
                     showReviewPopover = false;
-                    store.openTaskDetail(task.id);
+                    navigateTo(`${basePath}/modules/${task.moduleId}/tasks/${task.id}`);
                   "
                 >
                   <span
@@ -285,9 +285,7 @@
       </footer>
     </div>
 
-    <WorkspaceNewTaskModal />
     <WorkspaceTaskDetailDrawer />
-    <WorkspaceNewModuleModal />
   </div>
 </template>
 

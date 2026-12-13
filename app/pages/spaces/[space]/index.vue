@@ -13,14 +13,13 @@
         </h1>
       </div>
 
-      <button
-        type="button"
-        class="ui-btn-primary h-8 px-4 text-xs"
-        @click="store.openNewTaskModal()"
+      <NuxtLink
+        :to="`/spaces/${slug}/modules`"
+        class="ui-btn-secondary h-8 px-4 text-xs"
       >
-        <Plus class="size-3.5" :stroke-width="2" />
-        Nueva tarea
-      </button>
+        Ir a módulos
+        <ArrowRight class="size-3.5" :stroke-width="1.75" />
+      </NuxtLink>
     </div>
 
     <div class="space-y-6 p-6">
@@ -76,7 +75,7 @@
                   <button
                     type="button"
                     class="truncate text-left text-xs font-semibold text-ink hover:underline"
-                    @click="store.openTaskDetail(task.id)"
+                    @click="navigateTo(`/spaces/${slug}/modules/${task.moduleId}/tasks/${task.id}`)"
                   >
                     {{ task.title }}
                   </button>
@@ -96,7 +95,7 @@
                   <button
                     type="button"
                     class="ui-btn-secondary h-8 px-3 text-2xs font-semibold"
-                    @click="store.openTaskDetail(task.id)"
+                    @click="navigateTo(`/spaces/${slug}/modules/${task.moduleId}/tasks/${task.id}`)"
                   >
                     Revisar
                   </button>
@@ -190,7 +189,7 @@
                 :key="task.id"
                 type="button"
                 class="flex w-full items-center justify-between gap-3 py-3 text-left transition-opacity hover:opacity-80"
-                @click="store.openTaskDetail(task.id)"
+                @click="navigateTo(`/spaces/${slug}/modules/${task.moduleId}/tasks/${task.id}`)"
               >
                 <div class="flex min-w-0 items-center gap-2.5">
                   <span
@@ -253,7 +252,7 @@
 </template>
 
 <script setup lang="ts">
-import { ArrowRight, Plus } from "lucide-vue-next";
+import { ArrowRight } from "lucide-vue-next";
 
 definePageMeta({
   layout: "space",

@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { ChevronLeft, ChevronRight, Plus } from "lucide-vue-next";
+import { ChevronLeft, ChevronRight } from "lucide-vue-next";
 
 definePageMeta({
   layout: "space",
@@ -8,7 +8,12 @@ definePageMeta({
 
 type CalendarView = "day" | "week" | "month" | "year";
 
+const route = useRoute();
 const store = useWorkspaceStore();
+
+const spaceSlug = computed(() =>
+  typeof route.params.space === "string" ? route.params.space : "",
+);
 
 const TODAY_ISO = "2026-12-08";
 const viewMode = ref<CalendarView>("month");
@@ -199,11 +204,8 @@ function openDayView(d: Date) {
   viewMode.value = "day";
 }
 
-function openCreateForSlot(iso: string, hour?: number) {
-  store.openNewTaskModal({
-    dueDate: iso,
-    startTime: hour !== undefined ? formatHour(hour) : "10:00",
-  });
+function openTaskPage(task: WorkspaceTask) {
+  navigateTo(`/spaces/${spaceSlug.value}/modules/${task.moduleId}/tasks/${task.id}`);
 }
 </script>
 
@@ -268,14 +270,6 @@ function openCreateForSlot(iso: string, hour?: number) {
         >
           Hoy
         </button>
-        <button
-          type="button"
-          class="ui-btn-primary h-8 px-4 text-xs"
-          @click="openCreateForSlot(focusIso)"
-        >
-          <Plus class="size-3.5" :stroke-width="2" />
-          Nueva tarea
-        </button>
       </div>
     </div>
 
@@ -318,15 +312,6 @@ function openCreateForSlot(iso: string, hour?: number) {
               >
                 {{ cell.dayNum }}
               </button>
-
-              <button
-                type="button"
-                class="flex size-5 items-center justify-center rounded-full text-ink-muted opacity-0 transition-opacity hover:bg-surface-subtle hover:text-ink group-hover:opacity-100"
-                title="Crear tarea este día"
-                @click="openCreateForSlot(cell.iso)"
-              >
-                <Plus class="size-3" :stroke-width="2" />
-              </button>
             </div>
 
             <ul class="space-y-1.5">
@@ -337,7 +322,7 @@ function openCreateForSlot(iso: string, hour?: number) {
                 <button
                   type="button"
                   class="flex w-full items-center justify-between gap-1.5 rounded-md px-1 py-0.5 text-left text-[11px] transition-colors hover:bg-surface-subtle"
-                  @click="store.openTaskDetail(task.id)"
+                  @click="openTaskPage(task)"
                 >
                   <span
                     class="flex min-w-0 items-center gap-1.5 font-medium"
@@ -437,7 +422,7 @@ function openCreateForSlot(iso: string, hour?: number) {
                 type="button"
                 class="flex flex-col justify-between gap-2.5 rounded-event border p-3 text-left transition-opacity hover:opacity-90"
                 :class="TAG_STYLES[task.color].card"
-                @click="store.openTaskDetail(task.id)"
+                @click="openTaskPage(task)"
               >
                 <div class="min-w-0">
                   <p class="text-xs font-semibold leading-snug">
@@ -477,16 +462,6 @@ function openCreateForSlot(iso: string, hour?: number) {
                 </div>
               </button>
             </div>
-
-            <button
-              v-else
-              type="button"
-              class="flex h-full min-h-[48px] w-full items-center gap-1.5 rounded-xl border border-dashed border-transparent px-3 text-2xs text-ink-muted opacity-0 transition-all hover:border-border hover:bg-canvas hover:text-ink group-hover:opacity-100"
-              @click="openCreateForSlot(focusIso, hour)"
-            >
-              <Plus class="size-3.5" :stroke-width="1.75" />
-              Programar tarea a las {{ formatHour(hour) }}
-            </button>
           </div>
         </div>
       </div>
@@ -541,7 +516,7 @@ function openCreateForSlot(iso: string, hour?: number) {
                 type="button"
                 class="flex w-full flex-col justify-between gap-2 rounded-event border p-2 text-left transition-opacity hover:opacity-90"
                 :class="TAG_STYLES[task.color].card"
-                @click="store.openTaskDetail(task.id)"
+                @click="openTaskPage(task)"
               >
                 <span class="line-clamp-2 text-[11px] font-semibold leading-tight">
                   {{ task.title }}
@@ -572,16 +547,6 @@ function openCreateForSlot(iso: string, hour?: number) {
                     </span>
                   </div>
                 </div>
-              </button>
-
-              <button
-                v-if="!getTasksForSlot(wd.iso, hour).length"
-                type="button"
-                class="flex h-full min-h-[54px] w-full items-center justify-center rounded-lg text-ink-muted opacity-0 transition-opacity hover:bg-surface-subtle group-hover:opacity-100"
-                :title="`Nueva tarea ${wd.iso} ${formatHour(hour)}`"
-                @click="openCreateForSlot(wd.iso, hour)"
-              >
-                <Plus class="size-3.5" :stroke-width="1.75" />
               </button>
             </div>
           </div>

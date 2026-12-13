@@ -754,6 +754,16 @@ export const useWorkspaceStore = defineStore("workspace", () => {
     return task;
   }
 
+  function updateTaskContent(
+    taskId: string,
+    payload: { title: string; description: string },
+  ) {
+    const task = tasks.value.find((t) => t.id === taskId);
+    if (!task) return;
+    task.title = payload.title.trim() || task.title;
+    task.description = payload.description;
+  }
+
   function updateTaskStatus(taskId: string, status: TaskStatus) {
     const task = tasks.value.find((t) => t.id === taskId);
     if (task) task.status = status;
@@ -917,6 +927,7 @@ export const useWorkspaceStore = defineStore("workspace", () => {
     createSpace,
     createModule,
     createTask,
+    updateTaskContent,
     updateTaskStatus,
     updateTaskAssignee,
     addTaskReviewFeedback,

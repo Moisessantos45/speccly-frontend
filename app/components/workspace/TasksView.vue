@@ -43,6 +43,7 @@
       </div>
 
       <button
+        v-if="isModuleLocked"
         type="button"
         class="ui-btn-primary h-8 px-4 text-xs"
         @click="openCreateTask"
@@ -178,7 +179,7 @@
           Ver todas
         </button>
         <button
-          v-else
+          v-else-if="isModuleLocked"
           type="button"
           class="ui-btn-primary mt-2 h-8 px-4 text-xs"
           @click="openCreateTask"
@@ -218,7 +219,7 @@
                     <button
                       type="button"
                       class="text-left text-xs font-semibold text-ink hover:underline"
-                      @click="store.openTaskDetail(task.id)"
+                      @click="openTaskPage(task)"
                     >
                       {{ task.title }}
                     </button>
@@ -283,9 +284,9 @@
                 <button
                   type="button"
                   class="ui-btn-secondary h-7 gap-1.5 px-3 text-2xs font-semibold"
-                  @click="store.openTaskDetail(task.id)"
+                  @click="openTaskPage(task)"
                 >
-                  <span>Revisar</span>
+                  <span>Abrir</span>
                   <span
                     v-if="task.feedbacks.length"
                     class="tabular-nums text-ink-muted"
@@ -326,7 +327,7 @@
               :key="task.id"
               type="button"
               class="flex w-full flex-col gap-2 rounded-xl border border-border bg-surface p-3 text-left transition-colors hover:bg-surface-subtle/60"
-              @click="store.openTaskDetail(task.id)"
+              @click="openTaskPage(task)"
             >
               <div class="flex items-start gap-2">
                 <span
@@ -400,6 +401,10 @@ const boardStatuses: TaskStatus[] = [
   "changes_requested",
   "approved",
 ];
+
+const spaceSlug = computed(() =>
+  typeof route.params.space === "string" ? route.params.space : "",
+);
 
 const isModuleLocked = computed(() => Boolean(props.moduleId));
 
@@ -528,8 +533,12 @@ function tasksForColumn(status: TaskStatus) {
 }
 
 function openCreateTask() {
-  store.openNewTaskModal({
-    moduleId: activeModuleId.value !== "all" ? activeModuleId.value : undefined,
-  });
+  if (!props.moduleId) return;
+  navigateTo(`/spaces/${spaceSlug.value}/modules/${props.moduleId}/tasks/new`);
+}
+
+function openTaskPage(task: WorkspaceTask) {
+  const targetModule = props.moduleId || task.moduleId || "default";
+  navigateTo(`/spaces/${spaceSlug.value}/modules/${targetModule}/tasks/${task.id}`);
 }
 </script>
