@@ -1,34 +1,3 @@
-<script setup lang="ts">
-import { X } from "lucide-vue-next";
-
-const store = useWorkspaceStore();
-
-const name = ref("");
-const description = ref("");
-const color = ref<TagColor>("blue");
-
-watch(
-  () => store.showNewSpaceModal,
-  (open) => {
-    if (open) {
-      name.value = "";
-      description.value = "";
-      color.value = "blue";
-    }
-  }
-);
-
-function handleSubmit() {
-  if (!name.value.trim()) return;
-  const created = store.createSpace({
-    name: name.value,
-    description: description.value,
-    color: color.value,
-  });
-  navigateTo(`/spaces/${created.slug}`);
-}
-</script>
-
 <template>
   <Teleport to="body">
     <Transition
@@ -99,3 +68,34 @@ function handleSubmit() {
     </Transition>
   </Teleport>
 </template>
+
+<script setup lang="ts">
+import { X } from "lucide-vue-next";
+
+const store = useWorkspaceStore();
+
+const name = ref("");
+const description = ref("");
+const color = ref<TagColor>("blue");
+
+watch(
+  () => store.showNewSpaceModal,
+  (open) => {
+    if (open) {
+      name.value = "";
+      description.value = "";
+      color.value = "blue";
+    }
+  }
+);
+
+function handleSubmit() {
+  if (!name.value.trim()) return;
+  const created = store.createSpace({
+    name: name.value,
+    description: description.value,
+    color: color.value,
+  });
+  navigateTo(`/spaces/${created.slug}`);
+}
+</script>

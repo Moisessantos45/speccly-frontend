@@ -1,80 +1,3 @@
-<script setup lang="ts">
-import {
-  Calendar,
-  CheckCircle2,
-  ChevronDown,
-  Clock,
-  FolderKanban,
-  MapPin,
-  MessageSquarePlus,
-  RotateCcw,
-  Send,
-  ShieldCheck,
-  X,
-} from "lucide-vue-next";
-
-const store = useWorkspaceStore();
-
-const feedbackMessage = ref("");
-const selectedDecision = ref<ReviewDecision>("comment");
-
-const task = computed(() => store.selectedTask);
-
-const taskModule = computed(() =>
-  task.value ? store.getModuleById(task.value.moduleId) : undefined
-);
-
-const taskAssignee = computed(() =>
-  task.value ? store.getMemberById(task.value.assigneeId) : undefined
-);
-
-watch(
-  () => store.selectedTaskId,
-  () => {
-    feedbackMessage.value = "";
-    selectedDecision.value = "comment";
-  }
-);
-
-function submitFeedback() {
-  if (!task.value || !feedbackMessage.value.trim()) return;
-  store.addTaskReviewFeedback(task.value.id, {
-    decision: selectedDecision.value,
-    message: feedbackMessage.value,
-  });
-  feedbackMessage.value = "";
-  selectedDecision.value = "comment";
-}
-
-function quickReview(decision: ReviewDecision) {
-  selectedDecision.value = decision;
-  if (!feedbackMessage.value.trim() && task.value) {
-    const fallback =
-      decision === "approved"
-        ? "Revisión completada. La tarea cumple con los requisitos y queda aprobada."
-        : decision === "changes_requested"
-          ? "Por favor revisa los detalles señalados y actualiza la entrega."
-          : "Tarea tomada para revisión.";
-    store.addTaskReviewFeedback(task.value.id, {
-      decision,
-      message: fallback,
-    });
-  }
-}
-
-function onStatusChange(event: Event) {
-  if (!task.value) return;
-  const val = (event.target as HTMLSelectElement).value as TaskStatus;
-  store.updateTaskStatus(task.value.id, val);
-}
-
-function onAssigneeChange(event: Event) {
-  if (!task.value) return;
-  const val = (event.target as HTMLSelectElement).value;
-  store.updateTaskAssignee(task.value.id, val);
-}
-</script>
-
 <template>
   <Teleport to="body">
     <Transition
@@ -91,7 +14,7 @@ function onAssigneeChange(event: Event) {
         @click.self="store.closeTaskDetail()"
       >
         <aside
-          class="flex h-full w-full max-w-[460px] flex-col border-l border-border bg-surface shadow-ui-modal"
+          class="flex h-full w-full max-w-115 flex-col border-l border-border bg-surface shadow-ui-modal"
           role="dialog"
           aria-modal="true"
         >
@@ -378,3 +301,80 @@ function onAssigneeChange(event: Event) {
     </Transition>
   </Teleport>
 </template>
+
+<script setup lang="ts">
+import {
+  Calendar,
+  CheckCircle2,
+  ChevronDown,
+  Clock,
+  FolderKanban,
+  MapPin,
+  MessageSquarePlus,
+  RotateCcw,
+  Send,
+  ShieldCheck,
+  X,
+} from "lucide-vue-next";
+
+const store = useWorkspaceStore();
+
+const feedbackMessage = ref("");
+const selectedDecision = ref<ReviewDecision>("comment");
+
+const task = computed(() => store.selectedTask);
+
+const taskModule = computed(() =>
+  task.value ? store.getModuleById(task.value.moduleId) : undefined
+);
+
+const taskAssignee = computed(() =>
+  task.value ? store.getMemberById(task.value.assigneeId) : undefined
+);
+
+watch(
+  () => store.selectedTaskId,
+  () => {
+    feedbackMessage.value = "";
+    selectedDecision.value = "comment";
+  }
+);
+
+function submitFeedback() {
+  if (!task.value || !feedbackMessage.value.trim()) return;
+  store.addTaskReviewFeedback(task.value.id, {
+    decision: selectedDecision.value,
+    message: feedbackMessage.value,
+  });
+  feedbackMessage.value = "";
+  selectedDecision.value = "comment";
+}
+
+function quickReview(decision: ReviewDecision) {
+  selectedDecision.value = decision;
+  if (!feedbackMessage.value.trim() && task.value) {
+    const fallback =
+      decision === "approved"
+        ? "Revisión completada. La tarea cumple con los requisitos y queda aprobada."
+        : decision === "changes_requested"
+          ? "Por favor revisa los detalles señalados y actualiza la entrega."
+          : "Tarea tomada para revisión.";
+    store.addTaskReviewFeedback(task.value.id, {
+      decision,
+      message: fallback,
+    });
+  }
+}
+
+function onStatusChange(event: Event) {
+  if (!task.value) return;
+  const val = (event.target as HTMLSelectElement).value as TaskStatus;
+  store.updateTaskStatus(task.value.id, val);
+}
+
+function onAssigneeChange(event: Event) {
+  if (!task.value) return;
+  const val = (event.target as HTMLSelectElement).value;
+  store.updateTaskAssignee(task.value.id, val);
+}
+</script>

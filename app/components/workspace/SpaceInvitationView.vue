@@ -1,83 +1,6 @@
-<script setup lang="ts">
-import { useToast } from "vue-toastification";
-import {
-  AlertCircle,
-  ArrowRight,
-  CheckCircle2,
-  LogIn,
-  LogOut,
-  MailCheck,
-  Moon,
-  Sun,
-} from "lucide-vue-next";
-
-const props = defineProps<{
-  invitationId: string;
-}>();
-
-const toast = useToast();
-const authStore = useAuthStore();
-const spaceStore = useSpaceStore();
-const workspaceStore = useWorkspaceStore();
-const { authenticated, authData, loading: authLoading } = storeToRefs(authStore);
-const { loading: joinLoading } = storeToRefs(spaceStore);
-
-const joinState = ref<"idle" | "success" | "error">("idle");
-const feedbackMessage = ref("");
-const errorStatus = ref<number | null>(null);
-
-const loginEmail = ref("");
-const loginPassword = ref("");
-
-const hasToken = computed(() => props.invitationId.trim().length > 0);
-
-onMounted(() => {
-  workspaceStore.initTheme();
-});
-
-const handleAcceptInvitation = async () => {
-  if (!hasToken.value) return;
-
-  const result = await spaceStore.joinSpace(props.invitationId);
-  if (result.isSuccess) {
-    joinState.value = "success";
-    feedbackMessage.value =
-      result.getValue || "Te has unido al espacio correctamente.";
-    toast.success(feedbackMessage.value);
-  } else {
-    joinState.value = "error";
-    errorStatus.value = result.getError?.status ?? null;
-    feedbackMessage.value =
-      result.getError?.msg || "La invitación es inválida o ha expirado.";
-    toast.error(feedbackMessage.value);
-  }
-};
-
-const handleInlineLogin = async () => {
-  const result = await authStore.login(loginEmail.value, loginPassword.value);
-  if (!result.isSuccess) {
-    toast.error(result.getError?.msg || "Error al iniciar sesión.");
-    return;
-  }
-
-  await authStore.getSession();
-  toast.success("Sesión iniciada. Ya puedes aceptar la invitación.");
-  joinState.value = "idle";
-  errorStatus.value = null;
-};
-
-const handleSwitchAccount = async () => {
-  await authStore.logout();
-  joinState.value = "idle";
-  errorStatus.value = null;
-  loginEmail.value = "";
-  loginPassword.value = "";
-};
-</script>
-
 <template>
   <div class="flex flex-1 items-center justify-center py-6">
-    <div class="ui-modal-card w-full max-w-[440px] p-7 sm:p-8">
+    <div class="ui-modal-card w-full max-w-110 p-7 sm:p-8">
         <template v-if="!hasToken">
           <div class="text-center">
             <div
@@ -262,3 +185,80 @@ const handleSwitchAccount = async () => {
       </div>
   </div>
 </template>
+
+<script setup lang="ts">
+import { useToast } from "vue-toastification";
+import {
+  AlertCircle,
+  ArrowRight,
+  CheckCircle2,
+  LogIn,
+  LogOut,
+  MailCheck,
+  Moon,
+  Sun,
+} from "lucide-vue-next";
+
+const props = defineProps<{
+  invitationId: string;
+}>();
+
+const toast = useToast();
+const authStore = useAuthStore();
+const spaceStore = useSpaceStore();
+const workspaceStore = useWorkspaceStore();
+const { authenticated, authData, loading: authLoading } = storeToRefs(authStore);
+const { loading: joinLoading } = storeToRefs(spaceStore);
+
+const joinState = ref<"idle" | "success" | "error">("idle");
+const feedbackMessage = ref("");
+const errorStatus = ref<number | null>(null);
+
+const loginEmail = ref("");
+const loginPassword = ref("");
+
+const hasToken = computed(() => props.invitationId.trim().length > 0);
+
+onMounted(() => {
+  workspaceStore.initTheme();
+});
+
+const handleAcceptInvitation = async () => {
+  if (!hasToken.value) return;
+
+  const result = await spaceStore.joinSpace(props.invitationId);
+  if (result.isSuccess) {
+    joinState.value = "success";
+    feedbackMessage.value =
+      result.getValue || "Te has unido al espacio correctamente.";
+    toast.success(feedbackMessage.value);
+  } else {
+    joinState.value = "error";
+    errorStatus.value = result.getError?.status ?? null;
+    feedbackMessage.value =
+      result.getError?.msg || "La invitación es inválida o ha expirado.";
+    toast.error(feedbackMessage.value);
+  }
+};
+
+const handleInlineLogin = async () => {
+  const result = await authStore.login(loginEmail.value, loginPassword.value);
+  if (!result.isSuccess) {
+    toast.error(result.getError?.msg || "Error al iniciar sesión.");
+    return;
+  }
+
+  await authStore.getSession();
+  toast.success("Sesión iniciada. Ya puedes aceptar la invitación.");
+  joinState.value = "idle";
+  errorStatus.value = null;
+};
+
+const handleSwitchAccount = async () => {
+  await authStore.logout();
+  joinState.value = "idle";
+  errorStatus.value = null;
+  loginEmail.value = "";
+  loginPassword.value = "";
+};
+</script>

@@ -1,33 +1,3 @@
-<script setup lang="ts">
-import { ChevronDown, Mail, Shield, X } from "lucide-vue-next";
-
-const store = useWorkspaceStore();
-
-const email = ref("");
-const role = ref<MemberRole>("member");
-const note = ref("");
-
-watch(
-  () => store.showInviteModal,
-  (open) => {
-    if (open) {
-      email.value = "";
-      role.value = "member";
-      note.value = "";
-    }
-  }
-);
-
-function handleSubmit() {
-  if (!email.value.trim()) return;
-  store.inviteMemberByEmail({
-    email: email.value,
-    role: role.value,
-    note: note.value,
-  });
-}
-</script>
-
 <template>
   <Teleport to="body">
     <Transition
@@ -43,7 +13,7 @@ function handleSubmit() {
         class="fixed inset-0 z-50 flex items-center justify-center bg-black/25 p-4 backdrop-blur-[1px]"
         @click.self="store.showInviteModal = false"
       >
-        <div class="ui-modal-card w-full max-w-[360px] p-5" role="dialog" aria-modal="true">
+        <div class="ui-modal-card w-full max-w-90 p-5" role="dialog" aria-modal="true">
           <div class="mb-4 flex items-center justify-between">
             <div>
               <h2 class="text-sm font-semibold text-ink">Invitar por correo</h2>
@@ -113,3 +83,33 @@ function handleSubmit() {
     </Transition>
   </Teleport>
 </template>
+
+<script setup lang="ts">
+import { ChevronDown, Mail, Shield, X } from "lucide-vue-next";
+
+const store = useWorkspaceStore();
+
+const email = ref("");
+const role = ref<MemberRole>("member");
+const note = ref("");
+
+watch(
+  () => store.showInviteModal,
+  (open) => {
+    if (open) {
+      email.value = "";
+      role.value = "member";
+      note.value = "";
+    }
+  }
+);
+
+function handleSubmit() {
+  if (!email.value.trim()) return;
+  store.inviteMemberByEmail({
+    email: email.value,
+    role: role.value,
+    note: note.value,
+  });
+}
+</script>

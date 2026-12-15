@@ -1,36 +1,3 @@
-<script setup lang="ts">
-import { ChevronDown, User, X } from "lucide-vue-next";
-
-const store = useWorkspaceStore();
-
-const name = ref("");
-const description = ref("");
-const color = ref<TagColor>("purple");
-const leadId = ref("");
-
-watch(
-  () => store.showNewModuleModal,
-  (open) => {
-    if (open) {
-      name.value = "";
-      description.value = "";
-      color.value = "purple";
-      leadId.value = store.activeSpaceMembers[0]?.id || store.currentUserId;
-    }
-  }
-);
-
-function handleSubmit() {
-  if (!name.value.trim()) return;
-  store.createModule({
-    name: name.value,
-    description: description.value,
-    color: color.value,
-    leadId: leadId.value,
-  });
-}
-</script>
-
 <template>
   <Teleport to="body">
     <Transition
@@ -135,3 +102,36 @@ function handleSubmit() {
     </Transition>
   </Teleport>
 </template>
+
+<script setup lang="ts">
+import { ChevronDown, User, X } from "lucide-vue-next";
+
+const store = useWorkspaceStore();
+
+const name = ref("");
+const description = ref("");
+const color = ref<TagColor>("purple");
+const leadId = ref("");
+
+watch(
+  () => store.showNewModuleModal,
+  (open) => {
+    if (open) {
+      name.value = "";
+      description.value = "";
+      color.value = "purple";
+      leadId.value = store.activeSpaceMembers[0]?.id || store.currentUserId;
+    }
+  }
+);
+
+function handleSubmit() {
+  if (!name.value.trim()) return;
+  store.createModule({
+    name: name.value,
+    description: description.value,
+    color: color.value,
+    leadId: leadId.value,
+  });
+}
+</script>

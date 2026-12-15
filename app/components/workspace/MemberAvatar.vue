@@ -1,3 +1,16 @@
+<template>
+  <span
+    class="inline-flex shrink-0 items-center justify-center rounded-full border font-semibold select-none"
+    :class="[
+      sizeClass,
+      style.card,
+      ring ? 'ring-2 ring-surface' : '',
+    ]"
+  >
+    {{ initials }}
+  </span>
+</template>
+
 <script setup lang="ts">
 const props = withDefaults(
   defineProps<{
@@ -28,16 +41,3 @@ const sizeClass = computed(() => {
 
 const style = computed(() => TAG_STYLES[props.color] ?? TAG_STYLES.blue);
 </script>
-
-<template>
-  <span
-    class="inline-flex shrink-0 items-center justify-center rounded-full border font-semibold select-none"
-    :class="[
-      sizeClass,
-      style.card,
-      ring ? 'ring-2 ring-surface' : '',
-    ]"
-  >
-    {{ initials }}
-  </span>
-</template>
