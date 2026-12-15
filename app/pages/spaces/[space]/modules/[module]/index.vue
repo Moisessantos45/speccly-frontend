@@ -34,7 +34,10 @@
       </div>
 
       <div class="flex flex-wrap items-center gap-3">
-        <div v-if="currentSection && selectableStatuses.length" class="w-36">
+        <div
+          v-if="currentSection && isOwner && selectableStatuses.length"
+          class="w-36"
+        >
           <AtomsDynamicDropdown
             :model-value="currentSection.statusId"
             :options="selectableStatuses"
@@ -42,6 +45,12 @@
             @change="handleStatusChange"
           />
         </div>
+        <span
+          v-else-if="currentSection && currentStatusLabel"
+          class="inline-flex h-8 items-center rounded-full border border-border bg-surface px-3 text-2xs font-medium text-ink-secondary"
+        >
+          {{ currentStatusLabel }}
+        </span>
 
         <div v-if="currentSection" class="flex items-center gap-2">
           <div class="h-1.5 w-20 overflow-hidden rounded-full bg-border-subtle">
@@ -56,7 +65,7 @@
         </div>
 
         <button
-          v-if="currentSection"
+          v-if="currentSection && isOwner"
           type="button"
           class="ui-btn-secondary size-8 p-0 text-ink-secondary hover:text-ink"
           title="Editar módulo"
@@ -68,7 +77,8 @@
     </div>
 
     <WorkspaceTasksView
-      :module-id="moduleSlug"
+      :space-slug="spaceSlug"
+      :section-slug="moduleSlug"
       title="Tareas del módulo"
       embedded
     />
@@ -165,7 +175,9 @@ definePageMeta({
 
 const route = useRoute();
 const toast = useToast();
+const spaceStore = useSpaceStore();
 const sectionStore = useSectionStore();
+const { isOwner } = storeToRefs(spaceStore);
 const { currentSection, statuses, loading } = storeToRefs(sectionStore);
 
 const showEditModal = ref(false);
@@ -181,6 +193,15 @@ const moduleSlug = computed(() =>
 const selectableStatuses = computed<BaseDropdownOption[]>(() =>
   statuses.value.filter((opt) => opt.id > 0),
 );
+
+const currentStatusLabel = computed(() => {
+  if (!currentSection.value) return "";
+  return (
+    selectableStatuses.value.find(
+      (opt) => opt.id === currentSection.value?.statusId,
+    )?.label ?? ""
+  );
+});
 
 const resolvedColor = computed(() => {
   const c = currentSection.value?.color || "#191919";

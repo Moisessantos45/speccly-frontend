@@ -11,11 +11,40 @@ export const useSpaceStore = defineStore("space", () => {
   const statusesMember = ref<BaseDropdownOption[]>([]);
   const spacesList = ref<Space[]>([]);
   const currentSpace = ref<Space | null>(null);
+  const permissions = ref<SpacePermissions>(
+    structuredClone(initialSpacePermissions),
+  );
   const membersList = ref<SpaceMemberItem[]>([]);
   const formData = reactive<FormSpace>(structuredClone(initialFormSpace));
   const inviteForm = reactive<InviteMemberForm>(
     structuredClone(initialInviteMemberForm),
   );
+
+  const isOwner = computed(() => permissions.value.isOwner);
+  const isManager = computed(() => permissions.value.isManager);
+
+  const resetPermissions = () => {
+    permissions.value = structuredClone(initialSpacePermissions);
+  };
+
+  const getMyPermissions = async (slug: string) => {
+    return await exec(() => apiAuth.get(`/spaces/members/${slug}/me`), {
+      mapper(res) {
+        const extractedData = res.data.data ?? null;
+        if (!extractedData) {
+          throw new Error("No tienes acceso a este espacio.");
+        }
+
+        return mapperSpacePermissions(extractedData);
+      },
+      onSuccess: (data) => {
+        permissions.value = data;
+      },
+      onError: () => {
+        resetPermissions();
+      },
+    });
+  };
 
   const resetFormData = () => {
     Object.assign(formData, structuredClone(initialFormSpace));
@@ -388,11 +417,16 @@ export const useSpaceStore = defineStore("space", () => {
     statusesMember,
     spacesList,
     currentSpace,
+    permissions,
+    isOwner,
+    isManager,
     membersList,
     formData,
     inviteForm,
     resetFormData,
     resetInviteForm,
+    resetPermissions,
+    getMyPermissions,
     getSpaceRoles,
     getSpaceTypes,
     getSpaceStatusesMember,

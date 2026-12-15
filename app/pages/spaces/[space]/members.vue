@@ -1,9 +1,37 @@
 <template>
-  <section class="ui-workspace-card">
-    <div
-      class="flex flex-wrap items-center justify-end gap-4 border-b border-border px-6 py-4"
+  <section
+    v-if="!isManager"
+    class="ui-workspace-card flex flex-col items-center justify-center gap-3 px-6 py-16 text-center"
+  >
+    <span
+      class="flex size-11 items-center justify-center rounded-full border border-border bg-canvas text-ink-muted"
     >
+      <Lock class="size-5" :stroke-width="1.75" />
+    </span>
+    <p class="text-sm font-semibold text-ink">
+      Acceso restringido a administradores del Space
+    </p>
+    <p class="max-w-sm text-xs text-ink-muted">
+      Solo el creador y los líderes del Space pueden ver y administrar la lista de miembros.
+    </p>
+    <NuxtLink
+      :to="`/spaces/${spaceSlug}`"
+      class="ui-btn-primary mt-1 h-9 px-4 text-xs"
+    >
+      Volver al Space
+    </NuxtLink>
+  </section>
+
+  <section v-else class="ui-workspace-card">
+    <div
+      class="flex flex-wrap items-center justify-between gap-4 border-b border-border px-6 py-4"
+    >
+      <h1 class="text-base font-semibold tracking-tight text-ink">
+        Miembros del Space
+      </h1>
+
       <button
+        v-if="isOwner"
         type="button"
         class="ui-btn-primary h-8 px-4 text-xs"
         @click="openInviteModal"
@@ -48,6 +76,7 @@
         Invita colaboradores por correo electrónico para trabajar en este Space.
       </p>
       <button
+        v-if="isOwner"
         type="button"
         class="ui-btn-primary h-9 px-4 text-xs"
         @click="openInviteModal"
@@ -100,7 +129,7 @@
                   <AtomsDynamicDropdown
                     :model-value="member.roleId"
                     :options="roles"
-                    :disabled="!member.authId || loading"
+                    :disabled="!isOwner || !member.authId || loading"
                     @change="handleRoleChange(member, $event)"
                   />
                 </div>
@@ -111,7 +140,7 @@
                   <AtomsDynamicDropdown
                     :model-value="member.statusId"
                     :options="selectableStatuses"
-                    :disabled="!member.authId || loading"
+                    :disabled="!isOwner || !member.authId || loading"
                     @change="handleStatusSelect(member, $event)"
                   />
                 </div>
@@ -120,7 +149,7 @@
               <td class="px-6 py-3.5">
                 <div class="flex items-center justify-end">
                   <button
-                    v-if="member.statusId === 1"
+                    v-if="isOwner && member.statusId === 1"
                     type="button"
                     :disabled="loading"
                     class="ui-btn-secondary h-8 px-3 text-2xs font-semibold disabled:opacity-50"
@@ -205,7 +234,7 @@
 
 <script setup lang="ts">
 import { useToast } from "vue-toastification";
-import { MailPlus, RefreshCw } from "lucide-vue-next";
+import { Lock, MailPlus, RefreshCw } from "lucide-vue-next";
 
 definePageMeta({
   layout: "space",
@@ -215,7 +244,8 @@ definePageMeta({
 const route = useRoute();
 const toast = useToast();
 const spaceStore = useSpaceStore();
-const { roles, membersList, statusesMember, loading } = storeToRefs(spaceStore);
+const { roles, membersList, statusesMember, loading, isOwner, isManager } =
+  storeToRefs(spaceStore);
 
 const showInviteModal = ref(false);
 const memberToToggleStatus = ref<{
@@ -270,7 +300,7 @@ const changePage = (newPage: number, statusId?: number) => {
 };
 
 const loadData = async () => {
-  if (!spaceSlug.value) return;
+  if (!spaceSlug.value || !isManager.value) return;
   spaceStore.paginatedMembers.page = 1;
   spaceStore.paginatedMembers.state = undefined;
   await Promise.allSettled([
@@ -282,6 +312,7 @@ const loadData = async () => {
 };
 
 const openInviteModal = () => {
+  if (!isOwner.value) return;
   spaceStore.resetInviteForm();
   const defaultRole = roles.value[0]?.id;
   if (defaultRole) {
@@ -291,6 +322,7 @@ const openInviteModal = () => {
 };
 
 const handleInviteSubmit = async () => {
+  if (!isOwner.value) return;
   if (!spaceStore.inviteForm.email.trim()) {
     toast.error("Ingresa un correo electrónico válido.");
     return;
@@ -306,7 +338,7 @@ const handleInviteSubmit = async () => {
 };
 
 const handleResend = async (email: string) => {
-  if (!email.trim()) return;
+  if (!isOwner.value || !email.trim()) return;
 
   const result = await spaceStore.resendInvitation(spaceSlug.value, email);
   if (result.isSuccess) {
@@ -320,6 +352,7 @@ const handleRoleChange = async (
   member: SpaceMemberItem,
   value: string | number,
 ) => {
+  if (!isOwner.value) return;
   const newRoleId = Number(value);
   if (!member.authId || !newRoleId || newRoleId === member.roleId) return;
 
@@ -339,13 +372,14 @@ const handleStatusSelect = (
   member: SpaceMemberItem,
   value: string | number,
 ) => {
+  if (!isOwner.value) return;
   const nextStatus = Number(value);
   if (!member.authId || !nextStatus || nextStatus === member.statusId) return;
   memberToToggleStatus.value = { member, nextStatus };
 };
 
 const handleConfirmStatusChange = async () => {
-  if (!memberToToggleStatus.value) return;
+  if (!isOwner.value || !memberToToggleStatus.value) return;
   const { member, nextStatus } = memberToToggleStatus.value;
   if (!member.authId) {
     toast.error("Este miembro aún no tiene un identificador activo.");
@@ -367,5 +401,7 @@ const handleConfirmStatusChange = async () => {
 };
 
 onMounted(loadData);
-watch(spaceSlug, loadData);
+watch([spaceSlug, isManager], ([slug, manager]) => {
+  if (slug && manager) loadData();
+});
 </script>

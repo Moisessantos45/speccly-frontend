@@ -18,6 +18,7 @@
         </div>
 
         <button
+          v-if="isOwner"
           type="button"
           class="ui-btn-primary h-9 px-4 text-xs"
           @click="openCreateModal"
@@ -47,6 +48,7 @@
         <FolderKanban class="size-7 text-ink-muted" :stroke-width="1.5" />
         <p class="text-sm font-semibold text-ink">No hay módulos</p>
         <button
+          v-if="isOwner"
           type="button"
           class="ui-btn-primary h-9 px-4 text-xs"
           @click="openCreateModal"
@@ -80,6 +82,7 @@
 
               <div class="flex shrink-0 items-center gap-1">
                 <button
+                  v-if="isOwner"
                   type="button"
                   class="flex size-7 items-center justify-center rounded-full text-ink-muted opacity-0 transition-all hover:bg-surface-subtle hover:text-ink group-hover:opacity-100"
                   title="Editar módulo"
@@ -121,7 +124,7 @@
             class="mt-5 flex items-center justify-between gap-2 border-t border-border-subtle pt-4"
             @click.stop
           >
-            <div v-if="selectableStatuses.length" class="w-36">
+            <div v-if="isOwner && selectableStatuses.length" class="w-36">
               <AtomsDynamicDropdown
                 :model-value="section.statusId"
                 :options="selectableStatuses"
@@ -129,6 +132,13 @@
                 @change="handleInlineStatusChange(section, $event)"
               />
             </div>
+            <span
+              v-else-if="getSectionStatusLabel(section.statusId)"
+              class="inline-flex h-7 items-center rounded-full border border-border bg-surface px-2.5 text-2xs font-medium text-ink-secondary"
+            >
+              {{ getSectionStatusLabel(section.statusId) }}
+            </span>
+            <span v-else />
 
             <button
               type="button"
@@ -293,7 +303,7 @@ const toast = useToast();
 const workspaceStore = useWorkspaceStore();
 const spaceStore = useSpaceStore();
 const sectionStore = useSectionStore();
-const { currentSpace } = storeToRefs(spaceStore);
+const { currentSpace, isOwner } = storeToRefs(spaceStore);
 const { sectionsList, statuses, loading } = storeToRefs(sectionStore);
 
 const showModal = ref(false);
@@ -336,6 +346,10 @@ const resolveColor = (color: string) => {
   if (!color) return "#191919";
   if (color.startsWith("#")) return color;
   return NAMED_COLORS[color.toLowerCase()] || "#191919";
+};
+
+const getSectionStatusLabel = (statusId: number) => {
+  return selectableStatuses.value.find((opt) => opt.id === statusId)?.label ?? "";
 };
 
 const loadData = async () => {

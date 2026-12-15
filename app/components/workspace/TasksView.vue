@@ -1,3 +1,196 @@
+<script setup lang="ts">
+import { Plus, RotateCcw } from "lucide-vue-next";
+
+const props = withDefaults(
+  defineProps<{
+    spaceSlug: string;
+    sectionSlug?: string;
+    title?: string;
+    embedded?: boolean;
+  }>(),
+  {
+    sectionSlug: undefined,
+    title: "Tareas",
+    embedded: false,
+  },
+);
+
+const route = useRoute();
+const taskStore = useTaskStore();
+const spaceStore = useSpaceStore();
+const sectionStore = useSectionStore();
+const { tasksList, submissionStatuses, executionModes, loading } =
+  storeToRefs(taskStore);
+const { membersList, isManager } = storeToRefs(spaceStore);
+const { sectionsList } = storeToRefs(sectionStore);
+
+const isSectionView = computed(() => Boolean(props.sectionSlug));
+
+const statusOptions = computed<DropdownOption[]>(() =>
+  submissionStatuses.value.map((opt) =>
+    opt.id === 0
+      ? { id: 0, label: "Todos los estados" }
+      : {
+          id: opt.id,
+          label: SUBMISSION_STATUS_LABELS[opt.id] || opt.label,
+          dotClass: SUBMISSION_STATUS_DOT[opt.id] || "bg-ink-muted",
+        },
+  ),
+);
+
+const memberOptions = computed<DropdownOption[]>(() => [
+  { id: 0, label: "Todos los asignados" },
+  ...membersList.value
+    .filter((m) => m.authId > 0)
+    .map((m) => ({
+      id: m.authId,
+      label: m.name,
+    })),
+]);
+
+const sectionOptions = computed<DropdownOption[]>(() => [
+  { id: 0, label: "Todos los módulos" },
+  ...sectionsList.value.map((s) => ({
+    id: s.id,
+    label: s.name,
+  })),
+]);
+
+const hasActiveFilters = computed(
+  () =>
+    Boolean(taskStore.paginated.statusId) ||
+    Boolean(taskStore.paginated.assigneeId) ||
+    (!isSectionView.value && Boolean(taskStore.paginated.sectionId)),
+);
+
+const getStatusLabel = (statusId: number) => {
+  return (
+    SUBMISSION_STATUS_LABELS[statusId] ||
+    submissionStatuses.value.find((s) => s.id === statusId)?.label ||
+    "Pendiente"
+  );
+};
+
+const getModeLabel = (modeId: number) => {
+  if (modeId === 1) return "Individual";
+  if (modeId === 2) return "Colaborativa";
+  return executionModes.value.find((m) => m.id === modeId)?.label || "Individual";
+};
+
+const fetchTasks = async () => {
+  if (props.sectionSlug) {
+    await taskStore.getTasksBySection(props.sectionSlug);
+    return;
+  }
+  if (props.spaceSlug && isManager.value) {
+    await taskStore.getTasksBySpace(props.spaceSlug);
+  }
+};
+
+const changePage = (
+  newPage: number,
+  filters?: {
+    statusId?: number;
+    assigneeId?: number;
+    sectionId?: number;
+  },
+) => {
+  if (loading.value) return;
+
+  if (filters?.statusId !== undefined) {
+    taskStore.paginated.statusId =
+      filters.statusId === 0 ? undefined : filters.statusId;
+  }
+
+  if (filters?.assigneeId !== undefined) {
+    taskStore.paginated.assigneeId =
+      filters.assigneeId === 0 ? undefined : filters.assigneeId;
+  }
+
+  if (filters?.sectionId !== undefined) {
+    taskStore.paginated.sectionId =
+      filters.sectionId === 0 ? undefined : filters.sectionId;
+  }
+
+  if (
+    !filters &&
+    (newPage < 1 || newPage > taskStore.paginated.totalPages)
+  ) {
+    return;
+  }
+
+  taskStore.paginated.page = newPage;
+  fetchTasks();
+};
+
+const resetFilters = () => {
+  taskStore.paginated.statusId = undefined;
+  taskStore.paginated.assigneeId = undefined;
+  taskStore.paginated.sectionId = undefined;
+  taskStore.paginated.page = 1;
+  fetchTasks();
+};
+
+const resolveSectionSlugForTask = (item: TaskListItem) => {
+  if (props.sectionSlug) return props.sectionSlug;
+  const found = sectionsList.value.find((s) => s.id === item.sectionId);
+  return found?.slug || String(item.sectionId || "general");
+};
+
+const openTaskDetail = (item: TaskListItem) => {
+  const targetSection = resolveSectionSlugForTask(item);
+  navigateTo({
+    path: `/spaces/${props.spaceSlug}/modules/${targetSection}/tasks/${item.id}`,
+    query: item.submissionId ? { submission: String(item.submissionId) } : {},
+  });
+};
+
+const openCreateTask = () => {
+  if (!props.sectionSlug) return;
+  navigateTo(`/spaces/${props.spaceSlug}/modules/${props.sectionSlug}/tasks/new`);
+};
+
+const initData = async () => {
+  taskStore.resetPagination();
+
+  if (typeof route.query.status === "string") {
+    const parsed = parseInt(route.query.status, 10);
+    if (parsed > 0) taskStore.paginated.statusId = parsed;
+  }
+  if (typeof route.query.assignee === "string" && isManager.value) {
+    const parsed = parseInt(route.query.assignee, 10);
+    if (parsed > 0) taskStore.paginated.assigneeId = parsed;
+  }
+  if (typeof route.query.section === "string" && !isSectionView.value) {
+    const parsed = parseInt(route.query.section, 10);
+    if (parsed > 0) taskStore.paginated.sectionId = parsed;
+  }
+
+  const jobs: Promise<unknown>[] = [
+    taskStore.getSubmissionStatuses(),
+    taskStore.getExecutionModes(),
+  ];
+
+  if (isManager.value && props.spaceSlug) {
+    jobs.push(spaceStore.getSpaceMembers(props.spaceSlug));
+    if (!isSectionView.value) {
+      jobs.push(sectionStore.getSectionsBySpace(props.spaceSlug));
+    }
+  }
+
+  await Promise.allSettled(jobs);
+  await fetchTasks();
+};
+
+onMounted(initData);
+watch(
+  () => [props.spaceSlug, props.sectionSlug, isManager.value],
+  () => {
+    initData();
+  },
+);
+</script>
+
 <template>
   <section :class="embedded ? '' : 'ui-workspace-card'">
     <div
@@ -13,37 +206,8 @@
         {{ title }}
       </h2>
 
-      <div
-        class="inline-flex items-center rounded-full border border-border bg-canvas p-1"
-      >
-        <button
-          type="button"
-          class="rounded-full px-4 py-1 text-xs font-medium transition-all"
-          :class="
-            viewStyle === 'list'
-              ? 'border border-border bg-surface text-ink shadow-ui-xs'
-              : 'border border-transparent text-ink-secondary hover:text-ink'
-          "
-          @click="viewStyle = 'list'"
-        >
-          Lista
-        </button>
-        <button
-          type="button"
-          class="rounded-full px-4 py-1 text-xs font-medium transition-all"
-          :class="
-            viewStyle === 'board'
-              ? 'border border-border bg-surface text-ink shadow-ui-xs'
-              : 'border border-transparent text-ink-secondary hover:text-ink'
-          "
-          @click="viewStyle = 'board'"
-        >
-          Tablero
-        </button>
-      </div>
-
       <button
-        v-if="isModuleLocked"
+        v-if="isSectionView && isManager"
         type="button"
         class="ui-btn-primary h-8 px-4 text-xs"
         @click="openCreateTask"
@@ -56,212 +220,143 @@
     <div
       class="flex flex-wrap items-center justify-between gap-3 border-b border-border-subtle bg-canvas/50 px-6 py-3"
     >
-      <div
-        class="inline-flex items-center rounded-full border border-border bg-canvas p-1"
-      >
-        <button
-          v-for="sc in [
-            { id: 'all', label: `Todas (${baseTasks.length})` },
-            { id: 'mine', label: `Mías (${myTasksCount})` },
-            { id: 'review', label: `Por revisar (${reviewTasksCount})` },
-          ] as const"
-          :key="sc.id"
-          type="button"
-          class="rounded-full px-3.5 py-1 text-2xs font-medium tabular-nums transition-all"
-          :class="
-            scopeFilter === sc.id
-              ? 'border border-border bg-surface text-ink shadow-ui-xs'
-              : 'border border-transparent text-ink-secondary hover:text-ink'
-          "
-          @click="selectScope(sc.id)"
-        >
-          {{ sc.label }}
-        </button>
-      </div>
-
       <div class="flex flex-wrap items-center gap-2">
-        <div class="relative">
-          <select
-            v-model="memberFilter"
-            class="ui-input-pill h-8 w-auto appearance-none bg-surface pl-3.5 pr-8 text-2xs font-medium"
-            @change="onMemberFilterChange"
-          >
-            <option value="all" class="bg-surface text-ink">
-              Todos los usuarios
-            </option>
-            <option
-              v-for="member in store.activeSpaceMembers"
-              :key="member.id"
-              :value="member.id"
-              class="bg-surface text-ink"
-            >
-              {{ member.name }}
-            </option>
-          </select>
-          <ChevronDown
-            class="pointer-events-none absolute right-2.5 top-2 size-3.5 text-ink-muted"
-            :stroke-width="1.75"
+        <div v-if="statusOptions.length" class="w-48">
+          <AtomsDynamicDropdown
+            :model-value="taskStore.paginated.statusId ?? 0"
+            :options="statusOptions"
+            default-label="Todos los estados"
+            :disabled="loading"
+            @change="changePage(1, { statusId: Number($event) })"
           />
         </div>
 
-        <div class="relative">
-          <select
-            v-model="statusFilter"
-            class="ui-input-pill h-8 w-auto appearance-none bg-surface pl-3.5 pr-8 text-2xs font-medium"
-          >
-            <option value="all" class="bg-surface text-ink">
-              Todos los estados
-            </option>
-            <option
-              v-for="(meta, key) in TASK_STATUS_META"
-              :key="key"
-              :value="key"
-              class="bg-surface text-ink"
-            >
-              {{ meta.label }}
-            </option>
-          </select>
-          <ChevronDown
-            class="pointer-events-none absolute right-2.5 top-2 size-3.5 text-ink-muted"
-            :stroke-width="1.75"
+        <div v-if="isManager && memberOptions.length > 1" class="w-48">
+          <AtomsDynamicDropdown
+            :model-value="taskStore.paginated.assigneeId ?? 0"
+            :options="memberOptions"
+            default-label="Todos los asignados"
+            :disabled="loading"
+            @change="changePage(1, { assigneeId: Number($event) })"
           />
         </div>
 
-        <div v-if="!isModuleLocked" class="relative">
-          <select
-            v-model="moduleFilter"
-            class="ui-input-pill h-8 w-auto appearance-none bg-surface pl-3.5 pr-8 text-2xs font-medium"
-          >
-            <option value="all" class="bg-surface text-ink">
-              Todos los módulos
-            </option>
-            <option
-              v-for="mod in store.activeSpaceModules"
-              :key="mod.id"
-              :value="mod.id"
-              class="bg-surface text-ink"
-            >
-              {{ mod.name }}
-            </option>
-          </select>
-          <ChevronDown
-            class="pointer-events-none absolute right-2.5 top-2 size-3.5 text-ink-muted"
-            :stroke-width="1.75"
+        <div
+          v-if="!isSectionView && isManager && sectionOptions.length > 1"
+          class="w-48"
+        >
+          <AtomsDynamicDropdown
+            :model-value="taskStore.paginated.sectionId ?? 0"
+            :options="sectionOptions"
+            default-label="Todos los módulos"
+            :disabled="loading"
+            @change="changePage(1, { sectionId: Number($event) })"
           />
         </div>
 
         <button
           v-if="hasActiveFilters"
           type="button"
-          class="ui-btn-secondary h-8 px-3 text-2xs"
+          class="ui-btn-secondary h-9 px-3 text-2xs"
           @click="resetFilters"
         >
           <RotateCcw class="size-3" :stroke-width="1.75" />
           Limpiar
         </button>
       </div>
+
+      <span class="text-2xs tabular-nums text-ink-muted">
+        {{ taskStore.paginated.total }} entregas
+      </span>
     </div>
 
-    <div v-if="viewStyle === 'list'">
+    <div
+      v-if="loading && !tasksList.length"
+      class="space-y-3 p-6"
+    >
       <div
-        v-if="!filteredTasks.length"
-        class="flex flex-col items-center justify-center gap-2 py-16 text-center"
-      >
-        <p class="text-sm font-semibold text-ink">
-          No hay tareas en esta vista
-        </p>
-        <button
-          v-if="hasActiveFilters"
-          type="button"
-          class="ui-btn-secondary mt-2 h-8 px-4 text-xs"
-          @click="resetFilters"
-        >
-          Ver todas
-        </button>
-        <button
-          v-else-if="isModuleLocked"
-          type="button"
-          class="ui-btn-primary mt-2 h-8 px-4 text-xs"
-          @click="openCreateTask"
-        >
-          <Plus class="size-3.5" :stroke-width="2" />
-          Crear primera tarea
-        </button>
-      </div>
+        v-for="n in 4"
+        :key="n"
+        class="h-14 animate-pulse rounded-xl border border-border bg-canvas"
+      />
+    </div>
 
-      <div v-else class="overflow-x-auto">
-        <table class="w-full min-w-185 border-collapse text-left">
+    <div
+      v-else-if="!tasksList.length"
+      class="flex flex-col items-center justify-center gap-2 py-16 text-center"
+    >
+      <p class="text-sm font-semibold text-ink">
+        No hay tareas en esta vista
+      </p>
+      <button
+        v-if="hasActiveFilters"
+        type="button"
+        class="ui-btn-secondary mt-2 h-8 px-4 text-xs"
+        @click="resetFilters"
+      >
+        Limpiar filtros
+      </button>
+      <button
+        v-else-if="isSectionView && isManager"
+        type="button"
+        class="ui-btn-primary mt-2 h-8 px-4 text-xs"
+        @click="openCreateTask"
+      >
+        <Plus class="size-3.5" :stroke-width="2" />
+        Crear primera tarea
+      </button>
+    </div>
+
+    <div v-else class="pb-5">
+      <div class="overflow-x-auto">
+        <table class="w-full min-w-[740px] border-collapse text-left">
           <thead>
             <tr
               class="border-b border-border-subtle text-2xs font-semibold text-ink-muted"
             >
               <th class="px-6 py-3">Tarea</th>
+              <th class="px-4 py-3">Modo</th>
               <th class="px-4 py-3">Asignado</th>
               <th class="px-4 py-3">Estado</th>
-              <th class="px-4 py-3">Fecha</th>
-              <th class="px-6 py-3 text-right">Revisión</th>
+              <th class="px-4 py-3">Fecha límite</th>
+              <th class="px-6 py-3 text-right">Detalle</th>
             </tr>
           </thead>
 
           <tbody class="divide-y divide-border-subtle">
             <tr
-              v-for="task in filteredTasks"
-              :key="task.id"
-              class="transition-colors hover:bg-canvas/70"
+              v-for="item in tasksList"
+              :key="`${item.id}-${item.submissionId}`"
+              class="cursor-pointer transition-colors hover:bg-canvas/70"
+              @click="openTaskDetail(item)"
             >
               <td class="px-6 py-3.5">
-                <div class="flex items-start gap-2.5">
-                  <span
-                    class="mt-1.5 size-2 shrink-0 rounded-full"
-                    :class="TAG_STYLES[task.color].dot"
-                  />
-                  <div class="min-w-0">
-                    <button
-                      type="button"
-                      class="text-left text-xs font-semibold text-ink hover:underline"
-                      @click="openTaskPage(task)"
-                    >
-                      {{ task.title }}
-                    </button>
-                    <p
-                      v-if="!isModuleLocked && store.getModuleById(task.moduleId)"
-                      class="mt-0.5 text-2xs text-ink-muted"
-                    >
-                      {{ store.getModuleById(task.moduleId)!.name }}
-                    </p>
-                  </div>
+                <div class="min-w-0">
+                  <p class="text-xs font-semibold text-ink">
+                    {{ item.title }}
+                  </p>
+                  <p
+                    v-if="item.description"
+                    class="mt-0.5 line-clamp-1 text-2xs text-ink-muted"
+                  >
+                    {{ item.description }}
+                  </p>
                 </div>
               </td>
 
               <td class="px-4 py-3.5">
-                <div class="flex items-center gap-2">
-                  <WorkspaceMemberAvatar
-                    v-if="store.getMemberById(task.assigneeId)"
-                    :initials="store.getMemberById(task.assigneeId)!.initials"
-                    :color="store.getMemberById(task.assigneeId)!.avatarColor"
-                    size="xs"
-                  />
-                  <select
-                    :value="task.assigneeId"
-                    class="max-w-35 cursor-pointer truncate rounded-full border border-transparent bg-transparent py-1 pr-2 text-xs font-medium text-ink-secondary hover:border-border hover:bg-surface hover:px-2 hover:text-ink focus:outline-none"
-                    title="Reasignar colaborador"
-                    @change="
-                      store.updateTaskAssignee(
-                        task.id,
-                        ($event.target as HTMLSelectElement).value,
-                      )
-                    "
-                  >
-                    <option
-                      v-for="m in store.activeSpaceMembers"
-                      :key="m.id"
-                      :value="m.id"
-                      class="bg-surface text-ink"
-                    >
-                      {{ m.name }}
-                    </option>
-                  </select>
-                </div>
+                <span
+                  class="inline-flex rounded-full border border-border bg-canvas px-2.5 py-0.5 text-[11px] font-medium text-ink-secondary"
+                >
+                  {{ getModeLabel(item.executionModeId) }}
+                </span>
+              </td>
+
+              <td class="px-4 py-3.5 text-xs font-medium text-ink">
+                {{
+                  item.assigneeName ||
+                  (item.executionModeId === 2 ? "Equipo colaborativo" : "—")
+                }}
               </td>
 
               <td class="px-4 py-3.5">
@@ -270,275 +365,36 @@
                 >
                   <span
                     class="size-1.5 rounded-full"
-                    :class="TAG_STYLES[TASK_STATUS_META[task.status].color].dot"
+                    :class="SUBMISSION_STATUS_DOT[item.statusId] || 'bg-ink-muted'"
                   />
-                  {{ TASK_STATUS_META[task.status].label }}
+                  {{ getStatusLabel(item.statusId) }}
                 </span>
               </td>
 
               <td class="px-4 py-3.5 text-2xs tabular-nums text-ink-secondary">
-                {{ task.dueDate }} · {{ task.startTime }}
+                {{ item.dueDate || "Sin fecha" }}
               </td>
 
-              <td class="px-6 py-3.5 text-right">
+              <td class="px-6 py-3.5 text-right" @click.stop>
                 <button
                   type="button"
-                  class="ui-btn-secondary h-7 gap-1.5 px-3 text-2xs font-semibold"
-                  @click="openTaskPage(task)"
+                  class="ui-btn-secondary h-7 px-3 text-2xs font-semibold"
+                  @click="openTaskDetail(item)"
                 >
-                  <span>Abrir</span>
-                  <span
-                    v-if="task.feedbacks.length"
-                    class="tabular-nums text-ink-muted"
-                  >
-                    ({{ task.feedbacks.length }})
-                  </span>
+                  Abrir
                 </button>
               </td>
             </tr>
           </tbody>
         </table>
       </div>
-    </div>
 
-    <div v-else class="overflow-x-auto p-6">
-      <div class="grid min-w-250 grid-cols-5 gap-4">
-        <div
-          v-for="colStatus in boardStatuses"
-          :key="colStatus"
-          class="flex flex-col rounded-2xl border border-border bg-canvas p-3"
-        >
-          <div class="mb-3 flex items-center justify-between px-1">
-            <span class="flex items-center gap-1.5 text-xs font-semibold text-ink">
-              <span
-                class="size-2 rounded-full"
-                :class="TAG_STYLES[TASK_STATUS_META[colStatus].color].dot"
-              />
-              {{ TASK_STATUS_META[colStatus].shortLabel }}
-            </span>
-            <span class="text-2xs tabular-nums text-ink-muted">
-              {{ tasksForColumn(colStatus).length }}
-            </span>
-          </div>
-
-          <div class="space-y-2.5">
-            <button
-              v-for="task in tasksForColumn(colStatus)"
-              :key="task.id"
-              type="button"
-              class="flex w-full flex-col gap-2 rounded-xl border border-border bg-surface p-3 text-left transition-colors hover:bg-surface-subtle/60"
-              @click="openTaskPage(task)"
-            >
-              <div class="flex items-start gap-2">
-                <span
-                  class="mt-1 size-2 shrink-0 rounded-full"
-                  :class="TAG_STYLES[task.color].dot"
-                />
-                <span class="text-xs font-semibold leading-snug text-ink">
-                  {{ task.title }}
-                </span>
-              </div>
-
-              <div class="flex items-center justify-between gap-2 pt-1">
-                <span class="text-2xs tabular-nums text-ink-muted">
-                  {{ task.dueDate.slice(5) }}
-                </span>
-
-                <WorkspaceMemberAvatar
-                  v-if="store.getMemberById(task.assigneeId)"
-                  :initials="store.getMemberById(task.assigneeId)!.initials"
-                  :color="store.getMemberById(task.assigneeId)!.avatarColor"
-                  size="xs"
-                />
-              </div>
-            </button>
-
-            <div
-              v-if="!tasksForColumn(colStatus).length"
-              class="rounded-xl border border-dashed border-border py-6 text-center text-2xs text-ink-muted"
-            >
-              Sin tareas
-            </div>
-          </div>
-        </div>
-      </div>
+      <MoleculesPageNavigator
+        :total="taskStore.paginated.total"
+        :page="taskStore.paginated.page"
+        :total-pages="taskStore.paginated.totalPages"
+        :change-page="(newPage: number) => changePage(newPage)"
+      />
     </div>
   </section>
 </template>
-
-<script setup lang="ts">
-import { ChevronDown, Plus, RotateCcw } from "lucide-vue-next";
-
-const props = withDefaults(
-  defineProps<{
-    moduleId?: string;
-    title?: string;
-    embedded?: boolean;
-  }>(),
-  {
-    moduleId: undefined,
-    title: "Tareas",
-    embedded: false,
-  },
-);
-
-const route = useRoute();
-const store = useWorkspaceStore();
-
-type ScopeFilter = "all" | "mine" | "review";
-type ViewStyle = "list" | "board";
-
-const viewStyle = ref<ViewStyle>("list");
-const scopeFilter = ref<ScopeFilter>("all");
-const memberFilter = ref<string>("all");
-const statusFilter = ref<TaskStatus | "all">("all");
-const moduleFilter = ref<string>(props.moduleId || "all");
-
-const boardStatuses: TaskStatus[] = [
-  "todo",
-  "in_progress",
-  "in_review",
-  "changes_requested",
-  "approved",
-];
-
-const spaceSlug = computed(() =>
-  typeof route.params.space === "string" ? route.params.space : "",
-);
-
-const isModuleLocked = computed(() => Boolean(props.moduleId));
-
-const activeModuleId = computed(() =>
-  props.moduleId ? props.moduleId : moduleFilter.value,
-);
-
-const baseTasks = computed(() => {
-  if (!props.moduleId) return store.activeSpaceTasks;
-  return store.activeSpaceTasks.filter((t) => t.moduleId === props.moduleId);
-});
-
-const myTasksCount = computed(
-  () => baseTasks.value.filter((t) => t.assigneeId === store.currentUserId).length,
-);
-
-const reviewTasksCount = computed(
-  () =>
-    baseTasks.value.filter(
-      (t) => t.status === "in_review" || t.status === "changes_requested",
-    ).length,
-);
-
-function syncFromQuery() {
-  if (!props.moduleId && typeof route.query.module === "string") {
-    moduleFilter.value = route.query.module;
-  }
-  if (typeof route.query.member === "string") {
-    memberFilter.value = route.query.member;
-    scopeFilter.value = "all";
-  }
-  if (
-    route.query.scope === "all" ||
-    route.query.scope === "mine" ||
-    route.query.scope === "review"
-  ) {
-    scopeFilter.value = route.query.scope;
-  }
-}
-
-onMounted(syncFromQuery);
-watch(() => route.query, syncFromQuery);
-
-watch(
-  () => props.moduleId,
-  (val) => {
-    moduleFilter.value = val || "all";
-  },
-);
-
-watch(
-  () => store.activeSpaceId,
-  () => {
-    if (!props.moduleId) moduleFilter.value = "all";
-    memberFilter.value = "all";
-  },
-);
-
-const hasActiveFilters = computed(
-  () =>
-    scopeFilter.value !== "all" ||
-    memberFilter.value !== "all" ||
-    statusFilter.value !== "all" ||
-    (!isModuleLocked.value && moduleFilter.value !== "all") ||
-    store.globalSearch.trim().length > 0,
-);
-
-function resetFilters() {
-  scopeFilter.value = "all";
-  memberFilter.value = "all";
-  statusFilter.value = "all";
-  if (!isModuleLocked.value) moduleFilter.value = "all";
-  store.globalSearch = "";
-}
-
-const filteredTasks = computed(() => {
-  const q = store.globalSearch.trim().toLowerCase();
-
-  return baseTasks.value.filter((task) => {
-    if (scopeFilter.value === "mine" && task.assigneeId !== store.currentUserId) {
-      return false;
-    }
-    if (
-      scopeFilter.value === "review" &&
-      task.status !== "in_review" &&
-      task.status !== "changes_requested"
-    ) {
-      return false;
-    }
-    if (memberFilter.value !== "all" && task.assigneeId !== memberFilter.value) {
-      return false;
-    }
-    if (statusFilter.value !== "all" && task.status !== statusFilter.value) {
-      return false;
-    }
-    if (activeModuleId.value !== "all" && task.moduleId !== activeModuleId.value) {
-      return false;
-    }
-    if (q) {
-      const modName = store.getModuleById(task.moduleId)?.name.toLowerCase() ?? "";
-      const memberName = store.getMemberById(task.assigneeId)?.name.toLowerCase() ?? "";
-      return (
-        task.title.toLowerCase().includes(q) ||
-        task.description.toLowerCase().includes(q) ||
-        modName.includes(q) ||
-        memberName.includes(q)
-      );
-    }
-    return true;
-  });
-});
-
-function selectScope(sc: ScopeFilter) {
-  scopeFilter.value = sc;
-  if (sc === "mine") memberFilter.value = "all";
-}
-
-function onMemberFilterChange() {
-  if (memberFilter.value !== "all" && scopeFilter.value === "mine") {
-    scopeFilter.value = "all";
-  }
-}
-
-function tasksForColumn(status: TaskStatus) {
-  return filteredTasks.value.filter((t) => t.status === status);
-}
-
-function openCreateTask() {
-  if (!props.moduleId) return;
-  navigateTo(`/spaces/${spaceSlug.value}/modules/${props.moduleId}/tasks/new`);
-}
-
-function openTaskPage(task: WorkspaceTask) {
-  const targetModule = props.moduleId || task.moduleId || "default";
-  navigateTo(`/spaces/${spaceSlug.value}/modules/${targetModule}/tasks/${task.id}`);
-}
-</script>

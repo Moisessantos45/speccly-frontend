@@ -5,7 +5,6 @@ interface Space {
   name: string;
   description: string;
   color: string;
-  ownerName: string;
   totalSections: number;
   totalMembers: number;
   totalTasks: number;
@@ -21,19 +20,24 @@ interface FormSpace {
 }
 
 interface SpaceMemberItem {
-  id: number;
   authId: number;
   name: string;
   email: string;
-  roleName: string;
   roleId: number;
   statusId: number;
-  joinedAt: string;
 }
 
 interface InviteMemberForm {
   email: string;
   roleId: number;
+}
+
+interface SpacePermissions {
+  spaceId: number;
+  isOwner: boolean;
+  isManager: boolean;
+  roleId: number;
+  roleName: string;
 }
 
 const initialFormSpace: FormSpace = {
@@ -48,6 +52,14 @@ const initialInviteMemberForm: InviteMemberForm = {
   roleId: 3,
 };
 
+const initialSpacePermissions: SpacePermissions = {
+  spaceId: 0,
+  isOwner: false,
+  isManager: false,
+  roleId: 0,
+  roleName: "",
+};
+
 const SPACE_ROLE_OPTIONS: BaseDropdownOption[] = [
   { id: 1, label: "Tech Lead" },
   { id: 2, label: "Developer" },
@@ -60,10 +72,17 @@ const SPACE_STATUS_OPTIONS: BaseDropdownOption[] = [
   { id: 3, label: "Inactivo" },
 ];
 
-export type { Space, FormSpace, SpaceMemberItem, InviteMemberForm };
+export type {
+  Space,
+  FormSpace,
+  SpaceMemberItem,
+  InviteMemberForm,
+  SpacePermissions,
+};
 export {
   initialFormSpace,
   initialInviteMemberForm,
+  initialSpacePermissions,
   SPACE_ROLE_OPTIONS,
   SPACE_STATUS_OPTIONS,
 };

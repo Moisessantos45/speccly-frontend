@@ -6,7 +6,6 @@ const mapperSpace = (data: Record<string, unknown>): Space => {
     description: getString(data.description),
     spaceTypeId: getNumber(data.space_type_id),
     color: getString(data.color),
-    ownerName: getString(data.owner_name),
     totalSections: getNumber(data.total_sections),
     totalMembers: getNumber(data.total_members),
     totalTasks: getNumber(data.total_tasks),
@@ -15,15 +14,31 @@ const mapperSpace = (data: Record<string, unknown>): Space => {
 };
 
 const mapperSpaceMember = (data: Record<string, unknown>): SpaceMemberItem => {
+  const firstName = getString(data.first_name);
+  const lastName = getString(data.last_name);
+  const fullName =
+    getString(data.name) ||
+    `${firstName} ${lastName}`.trim() ||
+    getString(data.email);
+
   return {
-    id: getNumber(data.id),
-    authId: getNumber(data.auth_id),
-    name: getString(data.name),
+    authId: getNumber(data.auth_id || data.member_auth_id || data.id),
+    name: fullName,
     email: getString(data.email),
-    roleName: getString(data.role_name),
+    roleId: getNumber(data.role_id, 3),
+    statusId: getNumber(data.status_id, 1),
+  };
+};
+
+const mapperSpacePermissions = (
+  data: Record<string, unknown>,
+): SpacePermissions => {
+  return {
+    spaceId: getNumber(data.space_id),
+    isOwner: Boolean(data.is_owner),
+    isManager: Boolean(data.is_manager),
     roleId: getNumber(data.role_id),
-    statusId: getNumber(data.status_id),
-    joinedAt: getString(data.joined_at),
+    roleName: getString(data.role_name),
   };
 };
 
@@ -46,4 +61,4 @@ const spaceToJson = (space: Partial<Space>): Record<string, unknown> => {
   return payload;
 };
 
-export { mapperSpace, mapperSpaceMember, spaceToJson };
+export { mapperSpace, mapperSpaceMember, mapperSpacePermissions, spaceToJson };

@@ -98,18 +98,6 @@
               />
               <span v-if="!store.sidebarCollapsed">{{ item.label }}</span>
             </span>
-
-            <span
-              v-if="!store.sidebarCollapsed && item.highlightCount && item.count"
-              class="rounded-full px-1.5 py-0.5 text-[10px] font-semibold tabular-nums"
-              :class="
-                isActive(item.to, item.exact)
-                  ? 'bg-white/20 text-current dark:bg-black/15'
-                  : 'bg-surface-subtle text-ink-secondary'
-              "
-            >
-              {{ item.count }}
-            </span>
           </NuxtLink>
         </nav>
       </div>
@@ -360,6 +348,13 @@ const displayInitials = computed(() => {
 const loadCurrentSpace = async (slug: string) => {
   if (!slug) return;
   store.selectSpaceBySlug(slug);
+
+  const permResult = await spaceStore.getMyPermissions(slug);
+  if (!permResult.isSuccess && permResult.getError?.status === 403) {
+    navigateTo("/spaces");
+    return;
+  }
+
   if (currentSpace.value?.slug === slug) return;
   const cached = spaceStore.spacesList.find((s) => s.slug === slug);
   if (cached) {
@@ -383,35 +378,44 @@ watch(
   { immediate: true },
 );
 
-const navItems = computed(() => [
-  { label: "Dashboard", to: basePath.value, icon: LayoutGrid, exact: true },
-  {
-    label: "Módulos",
-    to: `${basePath.value}/modules`,
-    icon: FolderKanban,
-    exact: false,
-  },
-  {
-    label: "Tareas",
-    to: `${basePath.value}/tasks`,
-    icon: CheckSquare,
-    count: store.pendingReviewCount > 0 ? store.pendingReviewCount : undefined,
-    highlightCount: store.pendingReviewCount > 0,
-    exact: false,
-  },
-  {
+const navItems = computed(() => {
+  const items = [
+    { label: "Dashboard", to: basePath.value, icon: LayoutGrid, exact: true },
+    {
+      label: "Módulos",
+      to: `${basePath.value}/modules`,
+      icon: FolderKanban,
+      exact: false,
+    },
+  ];
+
+  if (spaceStore.isManager) {
+    items.push({
+      label: "Tareas",
+      to: `${basePath.value}/tasks`,
+      icon: CheckSquare,
+      exact: false,
+    });
+  }
+
+  items.push({
     label: "Calendario",
     to: `${basePath.value}/calendar`,
     icon: Calendar,
     exact: false,
-  },
-  {
-    label: "Miembros",
-    to: `${basePath.value}/members`,
-    icon: Users,
-    exact: false,
-  },
-]);
+  });
+
+  if (spaceStore.isManager) {
+    items.push({
+      label: "Miembros",
+      to: `${basePath.value}/members`,
+      icon: Users,
+      exact: false,
+    });
+  }
+
+  return items;
+});
 
 const pendingReviewTasks = computed(() =>
   store.activeSpaceTasks.filter(
