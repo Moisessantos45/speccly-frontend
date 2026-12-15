@@ -6,6 +6,9 @@ export const useTaskStore = defineStore("task", () => {
   const executionModes = ref<BaseDropdownOption[]>([]);
   const submissionStatuses = ref<BaseDropdownOption[]>([]);
   const tasksList = ref<TaskListItem[]>([]);
+  const calendarItems = ref<CalendarTaskItem[]>([]);
+  const calendarTotal = ref(0);
+  const calendarRange = ref({ startDate: "", endDate: "" });
   const currentTask = ref<TaskDetail | null>(null);
   const commentsList = ref<SubmissionComment[]>([]);
   const formData = reactive<FormTask>(structuredClone(initialFormTask));
@@ -16,6 +19,12 @@ export const useTaskStore = defineStore("task", () => {
 
   const resetPagination = () => {
     Object.assign(paginated, structuredClone(initialTaskPagination));
+  };
+
+  const resetCalendar = () => {
+    calendarItems.value = [];
+    calendarTotal.value = 0;
+    calendarRange.value = { startDate: "", endDate: "" };
   };
 
   const assignFormFromTask = (task: TaskDetail) => {
@@ -118,6 +127,41 @@ export const useTaskStore = defineStore("task", () => {
         },
         onError: (_) => {
           tasksList.value = [];
+        },
+      },
+    );
+  };
+
+  const getSpaceCalendar = async (
+    spaceSlug: string,
+    query: CalendarQueryParams,
+  ) => {
+    return await exec(
+      () =>
+        apiAuth.get(`/tasks/space/${spaceSlug}/calendar`, {
+          params: {
+            start_date: query.startDate,
+            end_date: query.endDate,
+            ...(query.view ? { view: query.view } : {}),
+            ...(query.sectionId ? { section_id: query.sectionId } : {}),
+            ...(query.statusId ? { status_id: query.statusId } : {}),
+            ...(query.assigneeId ? { assignee_id: query.assigneeId } : {}),
+            ...(query.search?.trim() ? { search: query.search.trim() } : {}),
+          },
+        }),
+      {
+        mapper(res) {
+          const extractedData = res.data.data ?? {};
+          return mapperCalendarResponse(extractedData);
+        },
+        onSuccess: (data) => {
+          calendarItems.value = data.items;
+          calendarTotal.value = data.total;
+          calendarRange.value = data.range;
+        },
+        onError: (_) => {
+          calendarItems.value = [];
+          calendarTotal.value = 0;
         },
       },
     );
@@ -335,16 +379,21 @@ export const useTaskStore = defineStore("task", () => {
     executionModes,
     submissionStatuses,
     tasksList,
+    calendarItems,
+    calendarTotal,
+    calendarRange,
     currentTask,
     commentsList,
     formData,
     resetFormData,
     resetPagination,
+    resetCalendar,
     assignFormFromTask,
     getExecutionModes,
     getSubmissionStatuses,
     getTasksBySpace,
     getTasksBySection,
+    getSpaceCalendar,
     getTaskById,
     create,
     update,

@@ -14,6 +14,7 @@ export const useSpaceStore = defineStore("space", () => {
   const permissions = ref<SpacePermissions>(
     structuredClone(initialSpacePermissions),
   );
+  const dashboard = ref<SpaceDashboard>(structuredClone(initialSpaceDashboard));
   const membersList = ref<SpaceMemberItem[]>([]);
   const formData = reactive<FormSpace>(structuredClone(initialFormSpace));
   const inviteForm = reactive<InviteMemberForm>(
@@ -25,6 +26,35 @@ export const useSpaceStore = defineStore("space", () => {
 
   const resetPermissions = () => {
     permissions.value = structuredClone(initialSpacePermissions);
+  };
+
+  const resetDashboard = () => {
+    dashboard.value = structuredClone(initialSpaceDashboard);
+  };
+
+  const getSpaceDashboard = async (slug: string, limit?: number) => {
+    return await exec(
+      () =>
+        apiAuth.get(`/spaces/${slug}/dashboard`, {
+          params: limit ? { limit } : undefined,
+        }),
+      {
+        mapper(res) {
+          const extractedData = res.data.data ?? null;
+          if (!extractedData) {
+            throw new Error("No se pudo obtener el dashboard del espacio.");
+          }
+
+          return mapperSpaceDashboard(extractedData);
+        },
+        onSuccess: (data) => {
+          dashboard.value = data;
+        },
+        onError: () => {
+          resetDashboard();
+        },
+      },
+    );
   };
 
   const getMyPermissions = async (slug: string) => {
@@ -67,7 +97,6 @@ export const useSpaceStore = defineStore("space", () => {
         return extractedData.map(mapperGenericDropdownOption);
       },
       onSuccess: (data) => {
-        // roles.value = transformToDropdownOptions(data);
         roles.value = data;
       },
       onError: (_) => {},
@@ -418,6 +447,7 @@ export const useSpaceStore = defineStore("space", () => {
     spacesList,
     currentSpace,
     permissions,
+    dashboard,
     isOwner,
     isManager,
     membersList,
@@ -426,7 +456,9 @@ export const useSpaceStore = defineStore("space", () => {
     resetFormData,
     resetInviteForm,
     resetPermissions,
+    resetDashboard,
     getMyPermissions,
+    getSpaceDashboard,
     getSpaceRoles,
     getSpaceTypes,
     getSpaceStatusesMember,

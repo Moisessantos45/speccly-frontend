@@ -42,6 +42,96 @@ const mapperSpacePermissions = (
   };
 };
 
+const mapperSpaceDashboard = (
+  data: Record<string, unknown>,
+): SpaceDashboard => {
+  const rawStats = (data.stats ?? {}) as Record<string, unknown>;
+  const rawReview = (data.review_queue ?? {}) as Record<string, unknown>;
+  const rawReviewItems = Array.isArray(rawReview.items) ? rawReview.items : [];
+  const rawSections = (data.sections ?? {}) as Record<string, unknown>;
+  const rawSectionItems = Array.isArray(rawSections.items)
+    ? rawSections.items
+    : [];
+  const rawUpcoming = Array.isArray(data.upcoming_tasks)
+    ? data.upcoming_tasks
+    : [];
+  const rawTeam = (data.team ?? {}) as Record<string, unknown>;
+  const rawTeamMembers = Array.isArray(rawTeam.members) ? rawTeam.members : [];
+
+  return {
+    stats: {
+      totalTasks: getNumber(rawStats.total_tasks),
+      inProgress: getNumber(rawStats.in_progress),
+      pendingReview: getNumber(rawStats.pending_review),
+      done: getNumber(rawStats.done),
+    },
+    reviewQueue: {
+      total: getNumber(rawReview.total),
+      items: rawReviewItems.map((entry) => {
+        const item = entry as Record<string, unknown>;
+        const rawAssignee = item.assignee_id;
+        return {
+          id: getNumber(item.id),
+          submissionId: getNumber(item.submission_id),
+          title: getString(item.title),
+          sectionId: getNumber(item.section_id),
+          sectionSlug: getString(item.section_slug),
+          sectionName: getString(item.section_name),
+          statusId: getNumber(item.status_id, 1),
+          assigneeId:
+            rawAssignee === null || rawAssignee === undefined
+              ? null
+              : getNumber(rawAssignee),
+          assigneeName: getString(item.assignee_name),
+          dueDate: getString(item.due_date),
+          color: getString(item.color, "#191919"),
+        };
+      }),
+    },
+    sections: {
+      total: getNumber(rawSections.total),
+      items: rawSectionItems.map((entry) => {
+        const item = entry as Record<string, unknown>;
+        return {
+          id: getNumber(item.id),
+          slug: getString(item.slug),
+          name: getString(item.name),
+          color: getString(item.color, "#191919"),
+          progress: getNumber(item.progress),
+          totalTasks: getNumber(item.total_tasks),
+        };
+      }),
+    },
+    upcomingTasks: rawUpcoming.map((entry) => {
+      const item = entry as Record<string, unknown>;
+      return {
+        id: getNumber(item.id),
+        submissionId: getNumber(item.submission_id),
+        title: getString(item.title),
+        sectionId: getNumber(item.section_id),
+        sectionSlug: getString(item.section_slug),
+        sectionName: getString(item.section_name),
+        statusId: getNumber(item.status_id, 1),
+        dueDate: getString(item.due_date),
+        color: getString(item.color, "#191919"),
+      };
+    }),
+    team: {
+      total: getNumber(rawTeam.total),
+      members: rawTeamMembers.map((entry) => {
+        const item = entry as Record<string, unknown>;
+        return {
+          authId: getNumber(item.auth_id),
+          name: getString(item.name) || getString(item.email),
+          email: getString(item.email),
+          roleId: getNumber(item.role_id, 3),
+          roleName: getString(item.role_name),
+        };
+      }),
+    },
+  };
+};
+
 const spaceToJson = (space: Partial<Space>): Record<string, unknown> => {
   const payload: Record<string, unknown> = {};
 
@@ -61,4 +151,10 @@ const spaceToJson = (space: Partial<Space>): Record<string, unknown> => {
   return payload;
 };
 
-export { mapperSpace, mapperSpaceMember, mapperSpacePermissions, spaceToJson };
+export {
+  mapperSpace,
+  mapperSpaceMember,
+  mapperSpacePermissions,
+  mapperSpaceDashboard,
+  spaceToJson,
+};

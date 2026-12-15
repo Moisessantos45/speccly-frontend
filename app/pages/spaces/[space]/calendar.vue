@@ -1,23 +1,46 @@
 <script setup lang="ts">
-import { ChevronLeft, ChevronRight } from "lucide-vue-next";
+import { CalendarDays, ChevronLeft, ChevronRight, Users } from "lucide-vue-next";
 
 definePageMeta({
   layout: "space",
   requiresAuth: true,
 });
 
-type CalendarView = "day" | "week" | "month" | "year";
-
 const route = useRoute();
-const store = useWorkspaceStore();
+const workspaceStore = useWorkspaceStore();
+const spaceStore = useSpaceStore();
+const sectionStore = useSectionStore();
+const taskStore = useTaskStore();
+
+const { isManager, membersList } = storeToRefs(spaceStore);
+const { sectionsList } = storeToRefs(sectionStore);
+const { calendarItems, submissionStatuses, loading } = storeToRefs(taskStore);
 
 const spaceSlug = computed(() =>
   typeof route.params.space === "string" ? route.params.space : "",
 );
 
-const TODAY_ISO = "2026-12-08";
-const viewMode = ref<CalendarView>("month");
-const focusDate = ref(new Date(2026, 11, 8));
+const getLocalToday = () => {
+  const now = new Date();
+  return new Date(now.getFullYear(), now.getMonth(), now.getDate());
+};
+
+const toIso = (d: Date): string => {
+  const y = d.getFullYear();
+  const m = String(d.getMonth() + 1).padStart(2, "0");
+  const day = String(d.getDate()).padStart(2, "0");
+  return `${y}-${m}-${day}`;
+};
+
+const getMondayIndex = (d: Date): number => (d.getDay() + 6) % 7;
+
+const TODAY_ISO = toIso(getLocalToday());
+const viewMode = ref<CalendarViewMode>("month");
+const focusDate = ref<Date>(getLocalToday());
+
+const selectedSectionId = ref(0);
+const selectedStatusId = ref(0);
+const selectedAssigneeId = ref(0);
 
 const MONTHS_ES = [
   "Enero",
@@ -35,82 +58,112 @@ const MONTHS_ES = [
 ];
 
 const WEEKDAYS_SHORT = ["Lun", "Mar", "Mié", "Jue", "Vie", "Sáb", "Dom"];
-const WEEKDAYS_MINI = ["LU", "MA", "MI", "JU", "VI", "SA", "DO"];
-const HOURS = Array.from({ length: 13 }, (_, i) => i + 8);
 
-function toIso(d: Date): string {
-  const y = d.getFullYear();
-  const m = String(d.getMonth() + 1).padStart(2, "0");
-  const day = String(d.getDate()).padStart(2, "0");
-  return `${y}-${m}-${day}`;
-}
-
-function formatHour(h: number): string {
-  return `${String(h).padStart(2, "0")}:00`;
-}
-
-function getMondayIndex(d: Date): number {
-  return (d.getDay() + 6) % 7;
-}
+const VIEW_TABS: ReadonlyArray<{ id: CalendarViewMode; label: string }> = [
+  { id: "day", label: "Día" },
+  { id: "week", label: "Semana" },
+  { id: "month", label: "Mes" },
+];
 
 const focusIso = computed(() => toIso(focusDate.value));
 
 const headerTitle = computed(() => {
   const y = focusDate.value.getFullYear();
   const m = MONTHS_ES[focusDate.value.getMonth()];
-  if (viewMode.value === "year") return `${m} ${y}`;
   if (viewMode.value === "day") {
     return `${focusDate.value.getDate()} de ${m} ${y}`;
   }
   return `${m} ${y}`;
 });
 
-const filteredTasks = computed(() => {
-  const q = store.globalSearch.trim().toLowerCase();
-  if (!q) return store.activeSpaceTasks;
-  return store.activeSpaceTasks.filter((t) =>
-    t.title.toLowerCase().includes(q)
+const sectionFilterOptions = computed<BaseDropdownOption[]>(() => [
+  { id: 0, label: "Todos los módulos" },
+  ...sectionsList.value.map((sec) => ({ id: sec.id, label: sec.name })),
+]);
+
+const statusFilterOptions = computed<BaseDropdownOption[]>(() =>
+  submissionStatuses.value.map((opt) =>
+    opt.id === 0
+      ? { id: 0, label: "Todos los estados" }
+      : { id: opt.id, label: SUBMISSION_STATUS_LABELS[opt.id] || opt.label },
+  ),
+);
+
+const assigneeFilterOptions = computed<BaseDropdownOption[]>(() => [
+  { id: 0, label: "Todos los asignados" },
+  ...membersList.value
+    .filter((m) => m.authId > 0)
+    .map((m) => ({ id: m.authId, label: m.name })),
+]);
+
+const activeRange = computed(() => {
+  if (viewMode.value === "month") {
+    const year = focusDate.value.getFullYear();
+    const month = focusDate.value.getMonth();
+    const firstDay = new Date(year, month, 1);
+    const daysInMonth = new Date(year, month + 1, 0).getDate();
+    const startOffset = getMondayIndex(firstDay);
+    const totalCells = Math.min(
+      42,
+      Math.ceil((startOffset + daysInMonth) / 7) * 7,
+    );
+    const start = new Date(year, month, 1 - startOffset);
+    const end = new Date(
+      start.getFullYear(),
+      start.getMonth(),
+      start.getDate() + totalCells - 1,
+    );
+    return {
+      startDate: toIso(start),
+      endDate: toIso(end),
+      totalCells,
+      startObj: start,
+    };
+  }
+
+  const offset = getMondayIndex(focusDate.value);
+  const monday = new Date(
+    focusDate.value.getFullYear(),
+    focusDate.value.getMonth(),
+    focusDate.value.getDate() - offset,
   );
+  const sunday = new Date(
+    monday.getFullYear(),
+    monday.getMonth(),
+    monday.getDate() + 6,
+  );
+  return {
+    startDate: toIso(monday),
+    endDate: toIso(sunday),
+    totalCells: 7,
+    startObj: monday,
+  };
 });
 
 const tasksByDate = computed(() => {
-  const map = new Map<string, WorkspaceTask[]>();
-  for (const task of filteredTasks.value) {
-    const arr = map.get(task.dueDate) ?? [];
-    arr.push(task);
-    map.set(task.dueDate, arr);
-  }
-  for (const arr of map.values()) {
-    arr.sort((a, b) => a.startTime.localeCompare(b.startTime));
+  const map = new Map<string, CalendarTaskItem[]>();
+  for (const item of calendarItems.value) {
+    const key = item.dueDate.slice(0, 10);
+    if (!key) continue;
+    const arr = map.get(key) ?? [];
+    arr.push(item);
+    map.set(key, arr);
   }
   return map;
 });
 
 const monthCells = computed(() => {
-  const year = focusDate.value.getFullYear();
   const month = focusDate.value.getMonth();
-  const firstDay = new Date(year, month, 1);
-  const startOffset = getMondayIndex(firstDay);
-  const startDate = new Date(year, month, 1 - startOffset);
+  const { startObj, totalCells } = activeRange.value;
 
-  const cells: Array<{
-    date: Date;
-    iso: string;
-    dayNum: number;
-    inMonth: boolean;
-    isToday: boolean;
-    isSelected: boolean;
-    tasks: WorkspaceTask[];
-  }> = [];
-
-  for (let i = 0; i < 35; i++) {
+  return Array.from({ length: totalCells }, (_, i) => {
     const d = new Date(
-      startDate.getFullYear(),
-      startDate.getMonth(),
-      startDate.getDate() + i
+      startObj.getFullYear(),
+      startObj.getMonth(),
+      startObj.getDate() + i,
     );
     const iso = toIso(d);
-    cells.push({
+    return {
       date: d,
       iso,
       dayNum: d.getDate(),
@@ -118,9 +171,8 @@ const monthCells = computed(() => {
       isToday: iso === TODAY_ISO,
       isSelected: iso === focusIso.value,
       tasks: tasksByDate.value.get(iso) ?? [],
-    });
-  }
-  return cells;
+    };
+  });
 });
 
 const weekDays = computed(() => {
@@ -128,11 +180,15 @@ const weekDays = computed(() => {
   const monday = new Date(
     focusDate.value.getFullYear(),
     focusDate.value.getMonth(),
-    focusDate.value.getDate() - offset
+    focusDate.value.getDate() - offset,
   );
 
   return Array.from({ length: 7 }, (_, i) => {
-    const d = new Date(monday.getFullYear(), monday.getMonth(), monday.getDate() + i);
+    const d = new Date(
+      monday.getFullYear(),
+      monday.getMonth(),
+      monday.getDate() + i,
+    );
     const iso = toIso(d);
     return {
       date: d,
@@ -148,65 +204,155 @@ const weekDays = computed(() => {
 
 const dayTasks = computed(() => tasksByDate.value.get(focusIso.value) ?? []);
 
-function getTasksForSlot(iso: string, hour: number): WorkspaceTask[] {
-  const list = tasksByDate.value.get(iso) ?? [];
-  return list.filter((t) => {
-    const h = Number(t.startTime.split(":")[0] ?? 9);
-    return h === hour;
-  });
-}
+const resolveColor = (color: string) => {
+  if (!color) return "#191919";
+  if (color.startsWith("#")) return color;
+  return NAMED_COLORS[color.toLowerCase()] || "#191919";
+};
 
-const yearMonths = computed(() => {
-  const year = focusDate.value.getFullYear();
-  return Array.from({ length: 12 }, (_, monthIdx) => {
-    const first = new Date(year, monthIdx, 1);
-    const offset = getMondayIndex(first);
-    const start = new Date(year, monthIdx, 1 - offset);
-    const days = Array.from({ length: 35 }, (_, i) => {
-      const d = new Date(start.getFullYear(), start.getMonth(), start.getDate() + i);
-      const iso = toIso(d);
-      return {
-        date: d,
-        iso,
-        dayNum: d.getDate(),
-        inMonth: d.getMonth() === monthIdx,
-        isToday: iso === TODAY_ISO,
-        hasTasks: (tasksByDate.value.get(iso)?.length ?? 0) > 0,
-      };
-    });
-    return {
-      monthIdx,
-      name: MONTHS_ES[monthIdx]!,
-      days,
-    };
-  });
-});
+const getStatusLabel = (statusId: number) =>
+  SUBMISSION_STATUS_LABELS[statusId] ?? `Estado ${statusId}`;
 
-function goToday() {
-  focusDate.value = new Date(2026, 11, 8);
-}
+const getStatusDot = (statusId: number) =>
+  SUBMISSION_STATUS_DOT[statusId] ?? "bg-ink-muted";
 
-function stepDate(delta: number) {
+const getInitials = (name: string) => {
+  return (
+    name
+      .trim()
+      .split(/\s+/)
+      .slice(0, 2)
+      .map((part) => part[0]?.toUpperCase() ?? "")
+      .join("") || "U"
+  );
+};
+
+const goToday = () => {
+  focusDate.value = getLocalToday();
+};
+
+const stepDate = (delta: number) => {
   const d = focusDate.value;
   if (viewMode.value === "day") {
     focusDate.value = new Date(d.getFullYear(), d.getMonth(), d.getDate() + delta);
   } else if (viewMode.value === "week") {
-    focusDate.value = new Date(d.getFullYear(), d.getMonth(), d.getDate() + delta * 7);
-  } else if (viewMode.value === "month") {
-    focusDate.value = new Date(d.getFullYear(), d.getMonth() + delta, 1);
+    focusDate.value = new Date(
+      d.getFullYear(),
+      d.getMonth(),
+      d.getDate() + delta * 7,
+    );
   } else {
-    focusDate.value = new Date(d.getFullYear() + delta, d.getMonth(), 1);
+    focusDate.value = new Date(d.getFullYear(), d.getMonth() + delta, 1);
   }
-}
+};
 
-function openDayView(d: Date) {
+const openDayView = (d: Date) => {
   focusDate.value = d;
   viewMode.value = "day";
-}
+};
 
-function openTaskPage(task: WorkspaceTask) {
-  navigateTo(`/spaces/${spaceSlug.value}/modules/${task.moduleId}/tasks/${task.id}`);
-}
+const openTaskPage = (task: CalendarTaskItem) => {
+  const sectionTarget = task.sectionSlug || "general";
+  const query = task.submissionId ? `?submission=${task.submissionId}` : "";
+  navigateTo(
+    `/spaces/${spaceSlug.value}/modules/${sectionTarget}/tasks/${task.id}${query}`,
+  );
+};
+
+const handleSectionFilter = (val: string | number) => {
+  selectedSectionId.value = Number(val) || 0;
+};
+
+const handleStatusFilter = (val: string | number) => {
+  selectedStatusId.value = Number(val) || 0;
+};
+
+const handleAssigneeFilter = (val: string | number) => {
+  selectedAssigneeId.value = Number(val) || 0;
+};
+
+let lastFetchKey = "";
+let searchTimer: ReturnType<typeof setTimeout> | null = null;
+
+const fetchCalendar = async (force = false) => {
+  if (!spaceSlug.value) return;
+  const query: CalendarQueryParams = {
+    startDate: activeRange.value.startDate,
+    endDate: activeRange.value.endDate,
+    view: viewMode.value,
+    sectionId: selectedSectionId.value || undefined,
+    statusId: selectedStatusId.value || undefined,
+    assigneeId: isManager.value && selectedAssigneeId.value
+      ? selectedAssigneeId.value
+      : undefined,
+    search: workspaceStore.globalSearch.trim() || undefined,
+  };
+
+  const fetchKey = JSON.stringify({
+    slug: spaceSlug.value,
+    startDate: query.startDate,
+    endDate: query.endDate,
+    sectionId: query.sectionId ?? 0,
+    statusId: query.statusId ?? 0,
+    assigneeId: query.assigneeId ?? 0,
+    search: query.search ?? "",
+  });
+
+  if (!force && fetchKey === lastFetchKey) return;
+  lastFetchKey = fetchKey;
+
+  await taskStore.getSpaceCalendar(spaceSlug.value, query);
+};
+
+const loadCatalogs = async () => {
+  if (!spaceSlug.value) return;
+  const jobs: Promise<unknown>[] = [
+    taskStore.getSubmissionStatuses(),
+    sectionStore.getSectionsBySpace(spaceSlug.value),
+  ];
+  if (isManager.value) {
+    jobs.push(spaceStore.getSpaceMembers(spaceSlug.value));
+  }
+  await Promise.allSettled(jobs);
+};
+
+watch(
+  [spaceSlug, isManager],
+  async ([slug]) => {
+    if (!slug) return;
+    lastFetchKey = "";
+    await loadCatalogs();
+    await fetchCalendar(true);
+  },
+  { immediate: true },
+);
+
+watch(
+  [
+    () => activeRange.value.startDate,
+    () => activeRange.value.endDate,
+    selectedSectionId,
+    selectedStatusId,
+    selectedAssigneeId,
+  ],
+  () => {
+    fetchCalendar();
+  },
+);
+
+watch(
+  () => workspaceStore.globalSearch,
+  () => {
+    if (searchTimer) clearTimeout(searchTimer);
+    searchTimer = setTimeout(() => {
+      fetchCalendar();
+    }, 300);
+  },
+);
+
+onBeforeUnmount(() => {
+  if (searchTimer) clearTimeout(searchTimer);
+});
 </script>
 
 <template>
@@ -215,7 +361,7 @@ function openTaskPage(task: WorkspaceTask) {
       class="flex flex-wrap items-center justify-between gap-4 border-b border-border px-6 py-4"
     >
       <div class="flex items-center gap-2.5">
-        <h1 class="min-w-[140px] text-base font-semibold tracking-tight text-ink">
+        <h1 class="min-w-36 text-base font-semibold tracking-tight text-ink">
           {{ headerTitle }}
         </h1>
         <div class="flex items-center gap-1">
@@ -242,12 +388,7 @@ function openTaskPage(task: WorkspaceTask) {
         class="inline-flex items-center rounded-full border border-border bg-canvas p-1"
       >
         <button
-          v-for="tab in [
-            { id: 'day', label: 'Día' },
-            { id: 'week', label: 'Semana' },
-            { id: 'month', label: 'Mes' },
-            { id: 'year', label: 'Año' },
-          ] as const"
+          v-for="tab in VIEW_TABS"
           :key="tab.id"
           type="button"
           class="rounded-full px-4 py-1.5 text-xs font-medium transition-all sm:px-5"
@@ -273,8 +414,45 @@ function openTaskPage(task: WorkspaceTask) {
       </div>
     </div>
 
+    <div
+      class="flex flex-wrap items-center justify-between gap-3 border-b border-border-subtle bg-canvas/50 px-6 py-3"
+    >
+      <div class="flex flex-wrap items-center gap-2.5">
+        <div v-if="sectionFilterOptions.length > 1" class="w-44">
+          <AtomsDynamicDropdown
+            :model-value="selectedSectionId"
+            :options="sectionFilterOptions"
+            default-label="Todos los módulos"
+            @change="handleSectionFilter"
+          />
+        </div>
+
+        <div v-if="statusFilterOptions.length" class="w-44">
+          <AtomsDynamicDropdown
+            :model-value="selectedStatusId"
+            :options="statusFilterOptions"
+            default-label="Todos los estados"
+            @change="handleStatusFilter"
+          />
+        </div>
+
+        <div v-if="isManager && assigneeFilterOptions.length > 1" class="w-44">
+          <AtomsDynamicDropdown
+            :model-value="selectedAssigneeId"
+            :options="assigneeFilterOptions"
+            default-label="Todos los asignados"
+            @change="handleAssigneeFilter"
+          />
+        </div>
+      </div>
+
+      <span class="text-2xs font-medium tabular-nums text-ink-muted">
+        {{ loading ? "Actualizando..." : `${calendarItems.length} entregas en el periodo` }}
+      </span>
+    </div>
+
     <div v-if="viewMode === 'month'" class="overflow-x-auto">
-      <div class="min-w-[780px]">
+      <div class="min-w-195">
         <div class="grid grid-cols-7 border-b border-border-subtle">
           <div
             v-for="(day, idx) in WEEKDAYS_SHORT"
@@ -294,7 +472,7 @@ function openTaskPage(task: WorkspaceTask) {
           <div
             v-for="cell in monthCells"
             :key="cell.iso"
-            class="group relative flex min-h-[132px] flex-col border-b border-r border-border-subtle p-2.5 transition-colors hover:bg-canvas/50 [&:nth-child(7n)]:border-r-0"
+            class="group relative flex min-h-33 flex-col border-b border-r border-border-subtle p-2.5 transition-colors hover:bg-canvas/50 [&:nth-child(7n)]:border-r-0"
           >
             <div class="mb-2 flex items-center justify-between">
               <button
@@ -312,31 +490,37 @@ function openTaskPage(task: WorkspaceTask) {
               >
                 {{ cell.dayNum }}
               </button>
+
+              <span
+                v-if="cell.tasks.length"
+                class="text-[10px] tabular-nums text-ink-muted"
+              >
+                {{ cell.tasks.length }}
+              </span>
             </div>
 
             <ul class="space-y-1.5">
               <li
                 v-for="task in cell.tasks.slice(0, 3)"
-                :key="task.id"
+                :key="`${task.id}-${task.submissionId}`"
               >
                 <button
                   type="button"
-                  class="flex w-full items-center justify-between gap-1.5 rounded-md px-1 py-0.5 text-left text-[11px] transition-colors hover:bg-surface-subtle"
+                  class="flex w-full items-center justify-between gap-1.5 rounded-md border border-border-subtle bg-canvas px-1.5 py-1 text-left text-[11px] transition-colors hover:border-border hover:bg-surface"
                   @click="openTaskPage(task)"
                 >
-                  <span
-                    class="flex min-w-0 items-center gap-1.5 font-medium"
-                    :class="TAG_STYLES[task.color].text"
-                  >
+                  <span class="flex min-w-0 items-center gap-1.5 font-medium text-ink">
                     <span
                       class="size-1.5 shrink-0 rounded-full"
-                      :class="TAG_STYLES[task.color].dot"
+                      :style="{ backgroundColor: resolveColor(task.color) }"
                     />
                     <span class="truncate">{{ task.title }}</span>
                   </span>
-                  <span class="shrink-0 tabular-nums text-[10px] font-medium text-ink-secondary">
-                    {{ task.startTime }}
-                  </span>
+                  <span
+                    class="size-1.5 shrink-0 rounded-full"
+                    :class="getStatusDot(task.statusId)"
+                    :title="getStatusLabel(task.statusId)"
+                  />
                 </button>
               </li>
             </ul>
@@ -354,7 +538,103 @@ function openTaskPage(task: WorkspaceTask) {
       </div>
     </div>
 
-    <div v-else-if="viewMode === 'day'" class="divide-y divide-border-subtle">
+    <div v-else-if="viewMode === 'week'" class="overflow-x-auto">
+      <div class="min-w-215">
+        <div class="grid grid-cols-7 border-b border-border-subtle">
+          <button
+            v-for="wd in weekDays"
+            :key="wd.iso"
+            type="button"
+            class="flex items-center justify-center gap-1.5 border-r border-border-subtle py-3 text-xs transition-colors last:border-r-0 hover:bg-canvas/60"
+            :class="
+              wd.isToday
+                ? 'font-semibold text-ink'
+                : 'font-medium text-ink-secondary'
+            "
+            @click="openDayView(wd.date)"
+          >
+            <span>{{ wd.weekday }}</span>
+            <span
+              class="tabular-nums"
+              :class="
+                wd.isToday
+                  ? 'rounded-full bg-primary px-1.5 py-0.5 text-[10px] text-primary-fg'
+                  : 'text-ink'
+              "
+            >
+              {{ wd.dayNum }}
+            </span>
+          </button>
+        </div>
+
+        <div class="grid min-h-115 grid-cols-7 divide-x divide-border-subtle">
+          <div
+            v-for="wd in weekDays"
+            :key="wd.iso"
+            class="flex flex-col gap-2 p-2.5"
+            :class="wd.isToday ? 'bg-canvas/40' : ''"
+          >
+            <div
+              v-if="!wd.tasks.length"
+              class="flex flex-1 items-center justify-center py-8 text-[11px] text-ink-faint"
+            >
+              Sin entregas
+            </div>
+
+            <button
+              v-for="task in wd.tasks"
+              :key="`${task.id}-${task.submissionId}`"
+              type="button"
+              class="flex w-full flex-col gap-2 rounded-xl border border-border bg-canvas p-2.5 text-left transition-colors hover:border-ink-muted/50 hover:bg-surface"
+              @click="openTaskPage(task)"
+            >
+              <div class="flex items-start gap-1.5">
+                <span
+                  class="mt-1 size-2 shrink-0 rounded-full"
+                  :style="{ backgroundColor: resolveColor(task.color) }"
+                />
+                <div class="min-w-0 flex-1">
+                  <p class="line-clamp-2 text-[11px] font-semibold leading-snug text-ink">
+                    {{ task.title }}
+                  </p>
+                  <p class="mt-0.5 truncate text-[10px] text-ink-muted">
+                    {{ task.sectionName || "Sin módulo" }}
+                  </p>
+                </div>
+              </div>
+
+              <div class="flex items-center justify-between gap-1.5 pt-0.5">
+                <span
+                  class="inline-flex items-center gap-1 rounded-full border border-border bg-surface px-1.5 py-0.5 text-[9px] font-medium text-ink-secondary"
+                >
+                  <span
+                    class="size-1.5 rounded-full"
+                    :class="getStatusDot(task.statusId)"
+                  />
+                  {{ getStatusLabel(task.statusId) }}
+                </span>
+
+                <div
+                  v-if="task.members.length"
+                  class="flex -space-x-1.5"
+                >
+                  <span
+                    v-for="member in task.members.slice(0, 3)"
+                    :key="member.authId"
+                    :title="member.name"
+                    class="inline-flex size-5 items-center justify-center rounded-full border border-surface bg-surface-subtle text-[9px] font-semibold text-ink"
+                  >
+                    {{ getInitials(member.name) }}
+                  </span>
+                </div>
+              </div>
+            </button>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <div v-else class="divide-y divide-border-subtle">
       <div class="grid grid-cols-7 gap-2 bg-canvas/50 px-6 py-3">
         <button
           v-for="wd in weekDays"
@@ -387,213 +667,100 @@ function openTaskPage(task: WorkspaceTask) {
             v-if="wd.tasks.length"
             class="mt-1 text-[10px] tabular-nums text-ink-muted"
           >
-            {{ wd.tasks.length }} tareas
+            {{ wd.tasks.length }}
+            {{ wd.tasks.length === 1 ? "entrega" : "entregas" }}
           </span>
         </button>
       </div>
 
-      <div class="flex items-center justify-between px-6 py-2.5 text-xs text-ink-secondary">
+      <div
+        class="flex items-center justify-between px-6 py-2.5 text-xs text-ink-secondary"
+      >
         <span>
-          <strong class="font-semibold text-ink tabular-nums">{{ dayTasks.length }}</strong>
-          tareas · <span class="tabular-nums">{{ focusIso }}</span>
+          <strong class="font-semibold tabular-nums text-ink">
+            {{ dayTasks.length }}
+          </strong>
+          {{ dayTasks.length === 1 ? "entrega" : "entregas" }} ·
+          <span class="tabular-nums">{{ focusIso }}</span>
         </span>
       </div>
 
-      <div class="divide-y divide-border-subtle">
+      <div class="p-6">
         <div
-          v-for="hour in HOURS"
-          :key="hour"
-          class="group grid grid-cols-[72px_1fr] min-h-[76px]"
+          v-if="!dayTasks.length"
+          class="flex flex-col items-center justify-center gap-2 rounded-2xl border border-dashed border-border py-14 text-center"
         >
-          <div
-            class="border-r border-border-subtle px-3 py-3 text-right text-[11px] font-medium tabular-nums text-ink-muted"
-          >
-            {{ formatHour(hour) }}
-          </div>
+          <CalendarDays class="size-7 text-ink-muted" :stroke-width="1.5" />
+          <p class="text-sm font-semibold text-ink">
+            No hay entregas programadas para este día
+          </p>
+          <p class="text-xs text-ink-muted">
+            Selecciona otra fecha en la barra superior o cambia a la vista semanal o mensual.
+          </p>
+        </div>
 
-          <div class="relative flex flex-col gap-2 p-2.5">
-            <div
-              v-if="getTasksForSlot(focusIso, hour).length"
-              class="grid grid-cols-1 gap-2.5 md:grid-cols-2"
-            >
-              <button
-                v-for="task in getTasksForSlot(focusIso, hour)"
-                :key="task.id"
-                type="button"
-                class="flex flex-col justify-between gap-2.5 rounded-event border p-3 text-left transition-opacity hover:opacity-90"
-                :class="TAG_STYLES[task.color].card"
-                @click="openTaskPage(task)"
-              >
+        <div v-else class="grid grid-cols-1 gap-3.5 md:grid-cols-2">
+          <button
+            v-for="task in dayTasks"
+            :key="`${task.id}-${task.submissionId}`"
+            type="button"
+            class="flex flex-col justify-between gap-3 rounded-2xl border border-border bg-canvas p-4 text-left transition-colors hover:border-ink-muted/50 hover:bg-surface"
+            @click="openTaskPage(task)"
+          >
+            <div class="flex items-start justify-between gap-3">
+              <div class="flex min-w-0 items-start gap-2.5">
+                <span
+                  class="mt-1 size-2.5 shrink-0 rounded-full"
+                  :style="{ backgroundColor: resolveColor(task.color) }"
+                />
                 <div class="min-w-0">
-                  <p class="text-xs font-semibold leading-snug">
+                  <p class="text-xs font-semibold leading-snug text-ink">
                     {{ task.title }}
                   </p>
-                  <p class="mt-0.5 truncate text-[11px] opacity-80">
-                    {{ store.getModuleById(task.moduleId)?.name }}
+                  <p class="mt-0.5 truncate text-2xs text-ink-muted">
+                    {{ task.sectionName || "Sin módulo" }}
                   </p>
                 </div>
+              </div>
 
-                <div class="flex items-center justify-between gap-2">
-                  <div class="flex items-center gap-1.5 tabular-nums">
-                    <span
-                      class="rounded-full px-2 py-0.5 text-[10px] font-semibold"
-                      :class="TAG_STYLES[task.color].pill"
-                    >
-                      {{ task.startTime }}
-                    </span>
-                    <span
-                      class="rounded-full px-2 py-0.5 text-[10px] font-semibold"
-                      :class="TAG_STYLES[task.color].pill"
-                    >
-                      {{ task.endTime }}
-                    </span>
-                  </div>
-
-                  <div class="flex -space-x-1.5">
-                    <WorkspaceMemberAvatar
-                      v-for="cid in task.collaboratorIds.slice(0, 4)"
-                      :key="cid"
-                      :initials="store.getMemberById(cid)?.initials ?? 'U'"
-                      :color="store.getMemberById(cid)?.avatarColor ?? 'blue'"
-                      size="xs"
-                      ring
-                    />
-                  </div>
-                </div>
-              </button>
-            </div>
-          </div>
-        </div>
-      </div>
-    </div>
-
-    <div v-else-if="viewMode === 'week'" class="overflow-x-auto">
-      <div class="min-w-[900px]">
-        <div class="grid grid-cols-[64px_repeat(7,1fr)] border-b border-border-subtle">
-          <div class="border-r border-border-subtle" />
-          <button
-            v-for="wd in weekDays"
-            :key="wd.iso"
-            type="button"
-            class="flex items-center justify-center gap-1.5 border-r border-border-subtle py-3 text-xs transition-colors last:border-r-0 hover:bg-canvas/60"
-            :class="wd.isToday ? 'font-semibold text-ink' : 'font-medium text-ink-secondary'"
-            @click="openDayView(wd.date)"
-          >
-            <span>{{ wd.weekday }}</span>
-            <span
-              class="tabular-nums"
-              :class="
-                wd.isToday
-                  ? 'rounded-full bg-primary px-1.5 py-0.5 text-[10px] text-primary-fg'
-                  : 'text-ink'
-              "
-            >
-              {{ wd.dayNum }}
-            </span>
-          </button>
-        </div>
-
-        <div class="divide-y divide-border-subtle">
-          <div
-            v-for="hour in HOURS"
-            :key="hour"
-            class="grid grid-cols-[64px_repeat(7,1fr)] min-h-[78px]"
-          >
-            <div
-              class="border-r border-border-subtle px-2.5 py-2.5 text-right text-[11px] font-medium tabular-nums text-ink-muted"
-            >
-              {{ formatHour(hour) }}
-            </div>
-
-            <div
-              v-for="wd in weekDays"
-              :key="wd.iso + hour"
-              class="group relative space-y-1.5 border-r border-border-subtle p-1.5 last:border-r-0 hover:bg-canvas/40"
-            >
-              <button
-                v-for="task in getTasksForSlot(wd.iso, hour)"
-                :key="task.id"
-                type="button"
-                class="flex w-full flex-col justify-between gap-2 rounded-event border p-2 text-left transition-opacity hover:opacity-90"
-                :class="TAG_STYLES[task.color].card"
-                @click="openTaskPage(task)"
+              <span
+                class="inline-flex shrink-0 items-center gap-1.5 rounded-full border border-border bg-surface px-2.5 py-0.5 text-2xs font-medium text-ink-secondary"
               >
-                <span class="line-clamp-2 text-[11px] font-semibold leading-tight">
-                  {{ task.title }}
-                </span>
-                <div class="space-y-1.5">
-                  <div class="flex -space-x-1.5">
-                    <WorkspaceMemberAvatar
-                      v-for="cid in task.collaboratorIds.slice(0, 3)"
-                      :key="cid"
-                      :initials="store.getMemberById(cid)?.initials ?? 'U'"
-                      :color="store.getMemberById(cid)?.avatarColor ?? 'blue'"
-                      size="xs"
-                      ring
-                    />
-                  </div>
-                  <div class="flex items-center gap-1 tabular-nums">
-                    <span
-                      class="rounded-full px-1.5 py-0.5 text-[9px] font-semibold"
-                      :class="TAG_STYLES[task.color].pill"
-                    >
-                      {{ task.startTime }}
-                    </span>
-                    <span
-                      class="rounded-full px-1.5 py-0.5 text-[9px] font-semibold"
-                      :class="TAG_STYLES[task.color].pill"
-                    >
-                      {{ task.endTime }}
-                    </span>
-                  </div>
-                </div>
-              </button>
+                <span
+                  class="size-1.5 rounded-full"
+                  :class="getStatusDot(task.statusId)"
+                />
+                {{ getStatusLabel(task.statusId) }}
+              </span>
             </div>
-          </div>
-        </div>
-      </div>
-    </div>
 
-    <div
-      v-else
-      class="grid grid-cols-1 gap-x-8 gap-y-8 p-6 sm:grid-cols-2 lg:grid-cols-4"
-    >
-      <div
-        v-for="m in yearMonths"
-        :key="m.monthIdx"
-        class="space-y-3"
-      >
-        <h3 class="text-xs font-semibold text-ink">
-          {{ m.name }}
-        </h3>
-        <div class="grid grid-cols-7 gap-y-1.5 text-center tabular-nums">
-          <span
-            v-for="wd in WEEKDAYS_MINI"
-            :key="wd"
-            class="text-[10px] font-medium uppercase text-ink-muted"
-          >
-            {{ wd }}
-          </span>
+            <div class="flex items-center justify-between gap-2 border-t border-border-subtle pt-3">
+              <span
+                class="inline-flex items-center gap-1 text-2xs text-ink-muted"
+              >
+                <Users
+                  v-if="task.executionModeId === 2"
+                  class="size-3"
+                  :stroke-width="1.75"
+                />
+                {{
+                  task.executionModeId === 2
+                    ? "Colaborativa"
+                    : task.assigneeName || "Sin asignar"
+                }}
+              </span>
 
-          <button
-            v-for="d in m.days"
-            :key="d.iso"
-            type="button"
-            class="relative mx-auto flex size-7 items-center justify-center rounded-lg text-[11px] transition-colors"
-            :class="
-              d.isToday
-                ? 'bg-primary font-semibold text-primary-fg shadow-ui-btn'
-                : d.inMonth
-                  ? 'font-medium text-ink hover:bg-surface-subtle'
-                  : 'text-ink-faint'
-            "
-            @click="openDayView(d.date)"
-          >
-            {{ d.dayNum }}
-            <span
-              v-if="d.hasTasks && d.inMonth && !d.isToday"
-              class="absolute top-1 left-1 size-1 rounded-full bg-ink"
-            />
+              <div v-if="task.members.length" class="flex -space-x-1.5">
+                <span
+                  v-for="member in task.members.slice(0, 4)"
+                  :key="member.authId"
+                  :title="member.name"
+                  class="inline-flex size-6 items-center justify-center rounded-full border border-surface bg-surface-subtle text-[10px] font-semibold text-ink"
+                >
+                  {{ getInitials(member.name) }}
+                </span>
+              </div>
+            </div>
           </button>
         </div>
       </div>

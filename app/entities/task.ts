@@ -65,6 +65,48 @@ interface TaskPagination extends Pagination {
   assigneeId?: number;
 }
 
+type CalendarViewMode = "day" | "week" | "month";
+
+interface CalendarTaskMember {
+  authId: number;
+  name: string;
+}
+
+interface CalendarTaskItem {
+  id: number;
+  submissionId: number;
+  sectionId: number;
+  sectionSlug: string;
+  sectionName: string;
+  executionModeId: number;
+  statusId: number;
+  title: string;
+  color: string;
+  dueDate: string;
+  assigneeId: number | null;
+  assigneeName: string | null;
+  members: CalendarTaskMember[];
+}
+
+interface CalendarQueryParams {
+  startDate: string;
+  endDate: string;
+  view?: CalendarViewMode;
+  sectionId?: number;
+  statusId?: number;
+  assigneeId?: number;
+  search?: string;
+}
+
+interface CalendarResponse {
+  range: {
+    startDate: string;
+    endDate: string;
+  };
+  total: number;
+  items: CalendarTaskItem[];
+}
+
 const initialFormTask: FormTask = {
   sectionId: 0,
   executionModeId: 1,
@@ -117,6 +159,11 @@ export type {
   SubmissionComment,
   FormTask,
   TaskPagination,
+  CalendarViewMode,
+  CalendarTaskMember,
+  CalendarTaskItem,
+  CalendarQueryParams,
+  CalendarResponse,
 };
 export {
   initialFormTask,

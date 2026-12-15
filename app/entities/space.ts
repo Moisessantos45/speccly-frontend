@@ -40,6 +40,73 @@ interface SpacePermissions {
   roleName: string;
 }
 
+interface SpaceDashboardStats {
+  totalTasks: number;
+  inProgress: number;
+  pendingReview: number;
+  done: number;
+}
+
+interface SpaceDashboardReviewItem {
+  id: number;
+  submissionId: number;
+  title: string;
+  sectionId: number;
+  sectionSlug: string;
+  sectionName: string;
+  statusId: number;
+  assigneeId: number | null;
+  assigneeName: string;
+  dueDate: string;
+  color: string;
+}
+
+interface SpaceDashboardSectionItem {
+  id: number;
+  slug: string;
+  name: string;
+  color: string;
+  progress: number;
+  totalTasks: number;
+}
+
+interface SpaceDashboardUpcomingItem {
+  id: number;
+  submissionId: number;
+  title: string;
+  sectionId: number;
+  sectionSlug: string;
+  sectionName: string;
+  statusId: number;
+  dueDate: string;
+  color: string;
+}
+
+interface SpaceDashboardTeamMember {
+  authId: number;
+  name: string;
+  email: string;
+  roleId: number;
+  roleName: string;
+}
+
+interface SpaceDashboard {
+  stats: SpaceDashboardStats;
+  reviewQueue: {
+    total: number;
+    items: SpaceDashboardReviewItem[];
+  };
+  sections: {
+    total: number;
+    items: SpaceDashboardSectionItem[];
+  };
+  upcomingTasks: SpaceDashboardUpcomingItem[];
+  team: {
+    total: number;
+    members: SpaceDashboardTeamMember[];
+  };
+}
+
 const initialFormSpace: FormSpace = {
   name: "",
   description: "",
@@ -60,6 +127,28 @@ const initialSpacePermissions: SpacePermissions = {
   roleName: "",
 };
 
+const initialSpaceDashboard: SpaceDashboard = {
+  stats: {
+    totalTasks: 0,
+    inProgress: 0,
+    pendingReview: 0,
+    done: 0,
+  },
+  reviewQueue: {
+    total: 0,
+    items: [],
+  },
+  sections: {
+    total: 0,
+    items: [],
+  },
+  upcomingTasks: [],
+  team: {
+    total: 0,
+    members: [],
+  },
+};
+
 const SPACE_ROLE_OPTIONS: BaseDropdownOption[] = [
   { id: 1, label: "Tech Lead" },
   { id: 2, label: "Developer" },
@@ -78,11 +167,18 @@ export type {
   SpaceMemberItem,
   InviteMemberForm,
   SpacePermissions,
+  SpaceDashboardStats,
+  SpaceDashboardReviewItem,
+  SpaceDashboardSectionItem,
+  SpaceDashboardUpcomingItem,
+  SpaceDashboardTeamMember,
+  SpaceDashboard,
 };
 export {
   initialFormSpace,
   initialInviteMemberForm,
   initialSpacePermissions,
+  initialSpaceDashboard,
   SPACE_ROLE_OPTIONS,
   SPACE_STATUS_OPTIONS,
 };

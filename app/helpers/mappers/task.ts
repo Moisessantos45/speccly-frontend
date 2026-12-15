@@ -73,6 +73,57 @@ const mapperSubmissionComment = (
   };
 };
 
+const mapperCalendarTaskItem = (
+  data: Record<string, unknown>,
+): CalendarTaskItem => {
+  const rawAssignee = data.assignee_id;
+  const rawMembers = Array.isArray(data.members) ? data.members : [];
+  return {
+    id: getNumber(data.id),
+    submissionId: getNumber(data.submission_id),
+    sectionId: getNumber(data.section_id),
+    sectionSlug: getString(data.section_slug),
+    sectionName: getString(data.section_name),
+    executionModeId: getNumber(data.execution_mode_id, 1),
+    statusId: getNumber(data.status_id, 1),
+    title: getString(data.title),
+    color: getString(data.color, "#191919"),
+    dueDate: getString(data.due_date),
+    assigneeId:
+      rawAssignee === null || rawAssignee === undefined
+        ? null
+        : getNumber(rawAssignee),
+    assigneeName:
+      data.assignee_name === null || data.assignee_name === undefined
+        ? null
+        : getString(data.assignee_name),
+    members: rawMembers.map((entry) => {
+      const m = entry as Record<string, unknown>;
+      return {
+        authId: getNumber(m.auth_id),
+        name: getString(m.name),
+      };
+    }),
+  };
+};
+
+const mapperCalendarResponse = (
+  data: Record<string, unknown>,
+): CalendarResponse => {
+  const rawRange = (data.range ?? {}) as Record<string, unknown>;
+  const rawItems = Array.isArray(data.items) ? data.items : [];
+  return {
+    range: {
+      startDate: getString(rawRange.start_date),
+      endDate: getString(rawRange.end_date),
+    },
+    total: getNumber(data.total),
+    items: rawItems.map((entry) =>
+      mapperCalendarTaskItem(entry as Record<string, unknown>),
+    ),
+  };
+};
+
 const taskCreateToJson = (task: FormTask): Record<string, unknown> => {
   const payload: Record<string, unknown> = {
     execution_mode_id: Number(task.executionModeId),
@@ -127,6 +178,8 @@ export {
   mapperTaskSubmission,
   mapperTaskDetail,
   mapperSubmissionComment,
+  mapperCalendarTaskItem,
+  mapperCalendarResponse,
   taskCreateToJson,
   taskUpdateToJson,
 };
