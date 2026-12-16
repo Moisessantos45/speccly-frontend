@@ -223,7 +223,7 @@ export const useTaskStore = defineStore("task", () => {
   };
 
   const addAssignees = async (id: number, authIds: number[]) => {
-    return await exec(
+    const result = await exec(
       () => apiAuth.post(`/tasks/${id}/assignees`, { auth_ids: authIds }),
       {
         mapper(res) {
@@ -233,16 +233,18 @@ export const useTaskStore = defineStore("task", () => {
           }
           return res.data.message ?? "Asignados agregados correctamente.";
         },
-        onSuccess: () => {
-          getTaskById(id);
-        },
+        onSuccess: () => {},
         onError: (_) => {},
       },
     );
+    if (result.isSuccess) {
+      await getTaskById(id);
+    }
+    return result;
   };
 
   const removeAssignees = async (id: number, authIds: number[]) => {
-    return await exec(
+    const result = await exec(
       () =>
         apiAuth.delete(`/tasks/${id}/assignees`, {
           data: { auth_ids: authIds },
@@ -255,12 +257,14 @@ export const useTaskStore = defineStore("task", () => {
           }
           return res.data.message ?? "Asignados actualizados correctamente.";
         },
-        onSuccess: () => {
-          getTaskById(id);
-        },
+        onSuccess: () => {},
         onError: (_) => {},
       },
     );
+    if (result.isSuccess) {
+      await getTaskById(id);
+    }
+    return result;
   };
 
   const updateSubmissionStatus = async (

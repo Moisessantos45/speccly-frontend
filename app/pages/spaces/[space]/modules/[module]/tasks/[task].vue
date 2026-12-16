@@ -38,11 +38,12 @@ const route = useRoute();
 const router = useRouter();
 const toast = useToast();
 const authStore = useAuthStore();
+const userStore = useUserStore();
 const spaceStore = useSpaceStore();
 const sectionStore = useSectionStore();
 const taskStore = useTaskStore();
 
-const { isManager, membersList } = storeToRefs(spaceStore);
+const { isManager, activeMembersList } = storeToRefs(spaceStore);
 const { currentSection } = storeToRefs(sectionStore);
 const {
   currentTask,
@@ -71,6 +72,7 @@ const commentInput = ref("");
 
 const showEditTaskModal = ref(false);
 const showAssigneesModal = ref(false);
+const loadingMembers = ref(false);
 const selectedToAdd = ref<number[]>([]);
 
 const moduleName = computed(
@@ -140,13 +142,44 @@ const canChangeStatus = computed(() => {
   return isAssignedToActiveSubmission.value;
 });
 
+const spaceParticipants = computed(() => {
+  const list: Array<{ authId: number; name: string; email: string }> = [];
+  const seen = new Set<number>();
+
+  if (currentAuthId.value > 0) {
+    const first = userStore.dataForm?.firstName?.trim() || "";
+    const last = userStore.dataForm?.lastName?.trim() || "";
+    const selfName =
+      `${first} ${last}`.trim() || authStore.authData?.email || "Tú";
+    seen.add(currentAuthId.value);
+    list.push({
+      authId: currentAuthId.value,
+      name: selfName,
+      email: authStore.authData?.email || "",
+    });
+  }
+
+  for (const m of activeMembersList.value) {
+    if (m.authId > 0 && !seen.has(m.authId)) {
+      seen.add(m.authId);
+      list.push({
+        authId: m.authId,
+        name: m.name,
+        email: m.email,
+      });
+    }
+  }
+
+  return list;
+});
+
 const getMemberNameByAuthId = (authId: number | null) => {
   if (!authId) return "Equipo colaborativo";
-  if (authId === currentAuthId.value) {
-    return authStore.authData?.email || `Usuario #${authId}`;
+  const found = spaceParticipants.value.find((m) => m.authId === authId);
+  if (found) {
+    return authId === currentAuthId.value ? `${found.name} (Tú)` : found.name;
   }
-  const found = membersList.value.find((m) => m.authId === authId);
-  return found?.name || `Usuario #${authId}`;
+  return `Usuario #${authId}`;
 };
 
 const getSubmissionTabLabel = (sub: TaskSubmission, index: number) => {
@@ -160,7 +193,7 @@ const currentAssignedAuthIds = computed<number[]>(() => {
   const task = currentTask.value;
   if (!task) return [];
   if (task.executionModeId === 2) {
-    return task.submissions[0]?.memberIds ?? [];
+    return activeSubmission.value?.memberIds ?? task.submissions[0]?.memberIds ?? [];
   }
   return task.submissions
     .filter((s) => s.statusId !== 9 && s.assigneeId)
@@ -169,8 +202,8 @@ const currentAssignedAuthIds = computed<number[]>(() => {
 
 const addableMembers = computed(() => {
   const assigned = new Set(currentAssignedAuthIds.value);
-  return membersList.value.filter(
-    (m) => m.authId > 0 && m.statusId === 2 && !assigned.has(m.authId),
+  return spaceParticipants.value.filter(
+    (m) => m.authId > 0 && !assigned.has(m.authId),
   );
 });
 
@@ -193,6 +226,16 @@ const selectSubmission = async (subId: number) => {
   await taskStore.getSubmissionComments(subId);
 };
 
+const loadSpaceParticipants = async () => {
+  if (!isManager.value || !spaceSlug.value) return;
+  loadingMembers.value = true;
+  try {
+    await spaceStore.getActiveSpaceMembers(spaceSlug.value);
+  } finally {
+    loadingMembers.value = false;
+  }
+};
+
 const loadAll = async () => {
   if (!taskId.value) return;
 
@@ -205,7 +248,7 @@ const loadAll = async () => {
     jobs.push(sectionStore.getSectionBySlug(moduleSlug.value));
   }
   if (isManager.value && spaceSlug.value) {
-    jobs.push(spaceStore.getSpaceMembers(spaceSlug.value));
+    jobs.push(loadSpaceParticipants());
   }
 
   await Promise.allSettled(jobs);
@@ -294,9 +337,11 @@ const handleSaveTask = async () => {
   }
 };
 
-const openAssignees = () => {
+const openAssignees = async () => {
+  if (!isManager.value) return;
   selectedToAdd.value = [];
   showAssigneesModal.value = true;
+  await loadSpaceParticipants();
 };
 
 const toggleToAdd = (authId: number) => {
@@ -306,10 +351,12 @@ const toggleToAdd = (authId: number) => {
 };
 
 const handleAddAssignees = async () => {
-  if (!currentTask.value || !selectedToAdd.value.length) return;
+  if (!isManager.value || !currentTask.value || !selectedToAdd.value.length) {
+    return;
+  }
   const result = await taskStore.addAssignees(
     currentTask.value.id,
-    selectedToAdd.value,
+    [...selectedToAdd.value],
   );
   if (result.isSuccess) {
     toast.success(result.getValue || "Asignados agregados.");
@@ -320,7 +367,7 @@ const handleAddAssignees = async () => {
 };
 
 const handleRemoveAssignee = async (authId: number) => {
-  if (!currentTask.value) return;
+  if (!isManager.value || !currentTask.value) return;
   const result = await taskStore.removeAssignees(currentTask.value.id, [authId]);
   if (result.isSuccess) {
     toast.success(result.getValue || "Asignado actualizado.");
@@ -331,6 +378,14 @@ const handleRemoveAssignee = async (authId: number) => {
 
 onMounted(loadAll);
 watch(taskId, loadAll);
+watch(
+  [spaceSlug, isManager],
+  ([slug, manager]) => {
+    if (slug && manager) {
+      loadSpaceParticipants();
+    }
+  },
+);
 </script>
 
 <template>
@@ -659,14 +714,28 @@ watch(taskId, loadAll);
             </div>
           </div>
 
-          <div
-            v-if="currentAssignedAuthIds.length"
-            class="space-y-2 border-t border-border-subtle pt-3"
-          >
-            <span class="block text-2xs font-semibold text-ink-muted">
-              Integrantes asignados
-            </span>
-            <div class="flex flex-wrap gap-1.5">
+          <div class="space-y-2 border-t border-border-subtle pt-3">
+            <div class="flex items-center justify-between gap-2">
+              <span class="block text-2xs font-semibold text-ink-muted">
+                Integrantes asignados ({{ currentAssignedAuthIds.length }})
+              </span>
+              <button
+                v-if="isManager"
+                type="button"
+                class="inline-flex items-center gap-1 text-2xs font-semibold text-ink-secondary transition-colors hover:text-ink"
+                @click="openAssignees"
+              >
+                <UserPlus class="size-3" :stroke-width="1.75" />
+                Gestionar
+              </button>
+            </div>
+            <p
+              v-if="!currentAssignedAuthIds.length"
+              class="text-2xs text-ink-muted"
+            >
+              Sin integrantes asignados.
+            </p>
+            <div v-else class="flex flex-wrap gap-1.5">
               <span
                 v-for="uid in currentAssignedAuthIds"
                 :key="uid"
@@ -797,7 +866,13 @@ watch(taskId, loadAll);
         <div class="space-y-2 border-t border-border-subtle pt-4">
           <p class="text-xs font-semibold text-ink">Agregar miembros</p>
           <div
-            v-if="!addableMembers.length"
+            v-if="loadingMembers"
+            class="text-xs text-ink-muted"
+          >
+            Cargando miembros activos...
+          </div>
+          <div
+            v-else-if="!addableMembers.length"
             class="text-xs text-ink-muted"
           >
             Todos los miembros activos ya están asignados.
@@ -821,7 +896,13 @@ watch(taskId, loadAll);
                   class="size-3"
                   :stroke-width="2"
                 />
-                <span>{{ member.name }}</span>
+                <span>
+                  {{
+                    member.authId === currentAuthId
+                      ? `${member.name} (Tú)`
+                      : member.name
+                  }}
+                </span>
               </button>
             </div>
             <button
@@ -842,6 +923,13 @@ watch(taskId, loadAll);
         >
           <AlertTriangle class="mt-0.5 size-3.5 shrink-0" :stroke-width="1.75" />
           En modo individual, cancelar conserva historial y comentarios; volver a agregar reactiva la entrega en Pendiente.
+        </p>
+        <p
+          v-else-if="currentTask?.executionModeId === 2"
+          class="flex items-start gap-1.5 text-[11px] text-ink-muted"
+        >
+          <Users class="mt-0.5 size-3.5 shrink-0" :stroke-width="1.75" />
+          En modo colaborativo, todos los integrantes trabajan sobre la misma entrega grupal.
         </p>
       </div>
     </MoleculesBaseModal>

@@ -27,7 +27,7 @@ const userStore = useUserStore();
 const spaceStore = useSpaceStore();
 const sectionStore = useSectionStore();
 const taskStore = useTaskStore();
-const { isManager, membersList } = storeToRefs(spaceStore);
+const { isManager, activeMembersList } = storeToRefs(spaceStore);
 const { currentSection } = storeToRefs(sectionStore);
 const { executionModes, loading } = storeToRefs(taskStore);
 
@@ -78,8 +78,8 @@ const availableAssignees = computed(() => {
     });
   }
 
-  for (const m of membersList.value) {
-    if (m.authId > 0 && m.statusId === 2 && !seen.has(m.authId)) {
+  for (const m of activeMembersList.value) {
+    if (m.authId > 0 && !seen.has(m.authId)) {
       seen.add(m.authId);
       list.push({
         authId: m.authId,
@@ -117,8 +117,8 @@ const initForm = async () => {
     moduleSlug.value
       ? sectionStore.getSectionBySlug(moduleSlug.value)
       : Promise.resolve(),
-    spaceSlug.value
-      ? spaceStore.getSpaceMembers(spaceSlug.value)
+    spaceSlug.value && isManager.value
+      ? spaceStore.getActiveSpaceMembers(spaceSlug.value)
       : Promise.resolve(),
   ]);
 
@@ -151,6 +151,14 @@ const handleSubmit = async () => {
 };
 
 onMounted(initForm);
+watch(
+  [spaceSlug, isManager],
+  ([slug, manager]) => {
+    if (slug && manager) {
+      spaceStore.getActiveSpaceMembers(slug);
+    }
+  },
+);
 </script>
 
 <template>

@@ -16,6 +16,7 @@ export const useSpaceStore = defineStore("space", () => {
   );
   const dashboard = ref<SpaceDashboard>(structuredClone(initialSpaceDashboard));
   const membersList = ref<SpaceMemberItem[]>([]);
+  const activeMembersList = ref<SpaceMemberItem[]>([]);
   const formData = reactive<FormSpace>(structuredClone(initialFormSpace));
   const inviteForm = reactive<InviteMemberForm>(
     structuredClone(initialInviteMemberForm),
@@ -192,6 +193,34 @@ export const useSpaceStore = defineStore("space", () => {
           Object.assign(paginatedMembers, structuredClone(data.pagination));
         },
         onError: (_) => {},
+      },
+    );
+  };
+
+  const getActiveSpaceMembers = async (slug: string) => {
+    return await exec(
+      () =>
+        apiAuth.get(`/spaces/members/${slug}`, {
+          params: {
+            page: 1,
+            page_size: 100,
+            state: 2,
+          },
+        }),
+      {
+        mapper(res) {
+          const extractedData = res.data.data?.data ?? [];
+          return extractedData.map((item: Record<string, unknown>) => ({
+            ...mapperSpaceMember(item),
+            statusId: 2,
+          }));
+        },
+        onSuccess: (data) => {
+          activeMembersList.value = data;
+        },
+        onError: (_) => {
+          activeMembersList.value = [];
+        },
       },
     );
   };
@@ -451,6 +480,7 @@ export const useSpaceStore = defineStore("space", () => {
     isOwner,
     isManager,
     membersList,
+    activeMembersList,
     formData,
     inviteForm,
     resetFormData,
@@ -469,6 +499,7 @@ export const useSpaceStore = defineStore("space", () => {
     update,
     deactivate,
     getSpaceMembers,
+    getActiveSpaceMembers,
     joinSpace,
     inviteMember,
     resendInvitation,
