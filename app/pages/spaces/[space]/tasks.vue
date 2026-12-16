@@ -1,28 +1,3 @@
-<script setup lang="ts">
-import { FolderKanban, Lock } from "lucide-vue-next";
-
-definePageMeta({
-  layout: "space",
-  requiresAuth: true,
-});
-
-const route = useRoute();
-const store = useWorkspaceStore();
-const spaceStore = useSpaceStore();
-const { currentSpace, isManager } = storeToRefs(spaceStore);
-
-const spaceSlug = computed(() =>
-  typeof route.params.space === "string" ? route.params.space : "",
-);
-
-const activeSpaceName = computed(
-  () =>
-    currentSpace.value?.name ||
-    spaceStore.formData.name ||
-    store.activeSpace.name,
-);
-</script>
-
 <template>
   <WorkspaceTasksView
     v-if="isManager"
@@ -54,3 +29,28 @@ const activeSpaceName = computed(
     </NuxtLink>
   </section>
 </template>
+
+<script setup lang="ts">
+import { FolderKanban, Lock } from "lucide-vue-next";
+
+definePageMeta({
+  layout: "space",
+  requiresAuth: true,
+});
+
+const route = useRoute();
+const store = useWorkspaceStore();
+const spaceStore = useSpaceStore();
+const { currentSpace, isManager } = storeToRefs(spaceStore);
+
+const spaceSlug = computed(() =>
+  typeof route.params.space === "string" ? route.params.space : "",
+);
+
+const activeSpaceName = computed(
+  () =>
+    currentSpace.value?.name ||
+    spaceStore.formData.name ||
+    store.activeSpace.name,
+);
+</script>

@@ -2,13 +2,15 @@ const mapperTaskListItem = (data: Record<string, unknown>): TaskListItem => {
   const rawAssignee = data.assignee_id;
   return {
     id: getNumber(data.id),
+    sectionSlug: getString(data.section_slug),
     submissionId: getNumber(data.submission_id),
-    executionModeId: getNumber(data.execution_mode_id, 1),
+    executionModeName: getString(data.execution_mode_name),
     assigneeId:
       rawAssignee === null || rawAssignee === undefined
         ? null
         : getNumber(rawAssignee),
-    statusId: getNumber(data.status_id, 1),
+    statusId: getNumber(data.status_id),
+    statusName: getString(data.status_name),
     title: getString(data.title),
     description: getString(data.description),
     assigneeName: getString(data.assignee_name),

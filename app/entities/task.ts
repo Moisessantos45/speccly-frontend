@@ -1,9 +1,11 @@
 interface TaskListItem {
   id: number;
+  sectionSlug: string
   submissionId: number;
-  executionModeId: number;
+  executionModeName: string
   assigneeId: number | null;
-  statusId: number;
+  statusName: string
+  statusId: number
   title: string;
   description: string;
   assigneeName: string;
