@@ -106,7 +106,10 @@ const displayInitials = computed(() => {
 });
 
 const showSpacesButton = computed(
-  () => authenticated.value && route.path === "/",
+  () =>
+    authenticated.value &&
+    authStore.authData?.fullProfile !== false &&
+    (route.path === "/" || route.path === "/profile"),
 );
 
 onMounted(() => {

@@ -26,25 +26,35 @@ export const useUserStore = defineStore("user", () => {
   };
 
   const create = async () => {
-    return await exec(() => apiAuth.post("/users/complete-profile", userToJson(dataForm)), {
-      mapper(res) {
-        const success = res.data.success ?? false;
-        if (!success) {
-          throw new Error(
-            "Error al iniciar sesión. Por favor, intenta de nuevo.",
-          );
-        }
-        return res.data.message ?? "Usuario creado exitosamente";
+    const result = await exec(
+      () => apiAuth.post("/users/complete-profile", userToJson(dataForm)),
+      {
+        mapper(res) {
+          const success = res.data.success ?? false;
+          if (!success) {
+            throw new Error(
+              "Error al completar el perfil. Por favor, intenta de nuevo.",
+            );
+          }
+          return res.data.message ?? "Perfil completado exitosamente";
+        },
+        onSuccess: () => {},
+        onError: () => {},
       },
-      onSuccess: (_) => {
-        getUser();
-      },
-      onError: (_) => { },
-    });
+    );
+
+    if (result.isSuccess) {
+      const authStore = useAuthStore();
+      authStore.authData.fullProfile = true;
+      authStore.authData.firstSession = false;
+      await Promise.allSettled([getUser(), authStore.getSession()]);
+    }
+
+    return result;
   };
 
   const update = async () => {
-    return await exec(() => apiAuth.put("/users", userToJson(dataForm)), {
+    const result = await exec(() => apiAuth.put("/users", userToJson(dataForm)), {
       mapper(res) {
         const extractedMessage = res.data?.message ?? "";
         if (!extractedMessage) {
@@ -54,18 +64,24 @@ export const useUserStore = defineStore("user", () => {
         }
         return extractedMessage;
       },
-      onSuccess: () => {
-        getUser();
-      },
-      onError: () => { },
+      onSuccess: () => {},
+      onError: () => {},
     });
+
+    if (result.isSuccess) {
+      const authStore = useAuthStore();
+      authStore.authData.fullProfile = true;
+      await getUser();
+    }
+
+    return result;
   };
 
   const uploadAvatar = async (file: File) => {
     const formData = new FormData();
     formData.append("image", file);
 
-    return await exec(
+    const result = await exec(
       () =>
         apiAuth.post("/users/upload-avatar", formData, {
           headers: {
@@ -82,12 +98,16 @@ export const useUserStore = defineStore("user", () => {
           }
           return res.data.message ?? "Avatar subido exitosamente";
         },
-        onSuccess: () => {
-          getUser();
-        },
-        onError: (_) => { },
+        onSuccess: () => {},
+        onError: () => {},
       },
     );
+
+    if (result.isSuccess) {
+      await getUser();
+    }
+
+    return result;
   };
 
 

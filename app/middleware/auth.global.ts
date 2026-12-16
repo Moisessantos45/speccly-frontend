@@ -31,7 +31,8 @@ export default defineNuxtRouteMiddleware(async (to) => {
 
   await userStore.getUser();
 
-  const profileIncomplete = authStore.authData?.fullProfile === false;
+  const profileIncomplete =
+    authStore.authData?.fullProfile === false && !userStore.dataForm?.id;
   if (profileIncomplete && path !== "/profile") {
     return navigateTo("/profile");
   }

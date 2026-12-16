@@ -174,7 +174,6 @@ definePageMeta({
 });
 
 const toast = useToast();
-const router = useRouter();
 const userStore = useUserStore();
 const authStore = useAuthStore();
 const { dataForm, loading } = storeToRefs(userStore);
@@ -186,11 +185,7 @@ const passwordLoading = ref(false);
 const uploadingAvatar = ref(false);
 
 const goBack = () => {
-  if (window.history.length > 1) {
-    router.back();
-  } else {
-    router.push("/home");
-  }
+  navigateTo("/spaces");
 };
 
 const handleAvatarChange = async (event: Event) => {
@@ -224,8 +219,7 @@ const handleAvatarChange = async (event: Event) => {
 const handleClick = async () => {
   let result = null;
 
-  if (dataForm.value?.id === undefined) {
-    console.log("Entro al create");
+  if (!dataForm.value?.id) {
     result = await userStore.create();
   } else {
     result = await userStore.update();
