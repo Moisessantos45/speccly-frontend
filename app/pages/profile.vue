@@ -5,6 +5,7 @@
     >
       <div class="flex items-center gap-3">
         <button
+          v-if="!isFirstSetup"
           type="button"
           @click="goBack"
           class="ui-btn-secondary size-8 p-0 text-ink-secondary hover:text-ink"
@@ -13,7 +14,7 @@
           <ArrowLeft class="size-4" :stroke-width="1.75" />
         </button>
         <h1 class="text-base font-semibold tracking-tight text-ink">
-          Mi Perfil
+          {{ isFirstSetup ? "Completa tu perfil" : "Mi Perfil" }}
         </h1>
       </div>
 
@@ -28,6 +29,27 @@
     </div>
 
     <div class="space-y-6 p-6">
+      <div
+        v-if="isFirstSetup"
+        class="flex items-start gap-3 rounded-2xl border border-border bg-canvas p-4"
+      >
+        <span
+          class="flex size-8 shrink-0 items-center justify-center rounded-full border border-border bg-surface text-ink"
+        >
+          <Info class="size-4" :stroke-width="1.75" />
+        </span>
+        <div class="min-w-0">
+          <p class="text-xs font-semibold text-ink">
+            Es necesario completar tu perfil para continuar
+          </p>
+          <p class="mt-0.5 text-xs leading-relaxed text-ink-secondary">
+            Como es tu primer inicio de sesión, ingresa tu nombre y apellido en
+            <strong class="font-semibold text-ink">Datos personales</strong> y
+            guarda los cambios para poder acceder a tus Spaces.
+          </p>
+        </div>
+      </div>
+
       <div
         class="flex flex-col items-center rounded-2xl border border-border bg-canvas p-6 text-center"
       >
@@ -72,10 +94,10 @@
         </div>
 
         <h2 class="mt-4 text-sm font-semibold text-ink">
-          {{ dataForm?.firstName || "Usuario" }} {{ dataForm?.lastName || "" }}
+          {{ profileDisplayName }}
         </h2>
         <p class="mt-0.5 text-xs text-ink-muted">
-          {{ authData?.email || "sin-correo@speccly.io" }}
+          {{ authData?.email || "" }}
         </p>
       </div>
 
@@ -115,12 +137,13 @@
             class="ui-btn-primary h-9 px-5 text-xs disabled:opacity-60"
             :disabled="loading"
           >
-            Guardar cambios
+            {{ isFirstSetup ? "Completar perfil" : "Guardar cambios" }}
           </button>
         </div>
       </form>
 
       <form
+        v-if="!isFirstSetup"
         class="space-y-4 rounded-2xl border border-border bg-canvas p-6"
         @submit.prevent="handleUpdatePassword"
       >
@@ -166,7 +189,13 @@
 
 <script setup lang="ts">
 import { useToast } from "vue-toastification";
-import { ArrowLeft, Camera, LogOut, User as UserIcon } from "lucide-vue-next";
+import {
+  ArrowLeft,
+  Camera,
+  Info,
+  LogOut,
+  User as UserIcon,
+} from "lucide-vue-next";
 
 definePageMeta({
   layout: "default",
@@ -183,6 +212,18 @@ const currentPassword = ref("");
 const newPassword = ref("");
 const passwordLoading = ref(false);
 const uploadingAvatar = ref(false);
+
+const isFirstSetup = computed(
+  () => authData.value?.fullProfile === false || !dataForm.value?.id,
+);
+
+const profileDisplayName = computed(() => {
+  const first = dataForm.value?.firstName?.trim() || "";
+  const last = dataForm.value?.lastName?.trim() || "";
+  const full = `${first} ${last}`.trim();
+  if (full) return full;
+  return authData.value?.email?.split("@")[0] || "Usuario";
+});
 
 const goBack = () => {
   navigateTo("/spaces");

@@ -40,27 +40,27 @@
           <div class="ui-workspace-card hidden sm:block">
             <div class="flex items-center justify-between border-b border-border-subtle px-5 py-3">
               <div class="flex items-center gap-2">
-                <span class="size-2 rounded-full bg-tag-blue-fg" />
+                <span class="size-2 rounded-full bg-ink" />
                 <span class="text-xs font-semibold text-ink">Speccly Platform</span>
               </div>
               <span class="text-2xs text-ink-muted">4 módulos · 12 tareas</span>
             </div>
             <div class="grid grid-cols-3 gap-3 p-4">
-              <div class="rounded-event border border-tag-emerald-border bg-tag-emerald-bg p-3 text-tag-emerald-fg">
+              <div class="rounded-event border border-border bg-canvas p-3 text-ink">
                 <p class="text-[11px] font-semibold">Invitación por correo</p>
-                <span class="mt-2 inline-block rounded-full bg-tag-emerald-pill px-2 py-0.5 text-[10px] font-semibold tabular-nums">
+                <span class="mt-2 inline-block rounded-full border border-border-subtle bg-surface px-2 py-0.5 text-[10px] font-semibold tabular-nums text-ink-secondary">
                   12:00
                 </span>
               </div>
-              <div class="rounded-event border border-tag-purple-border bg-tag-purple-bg p-3 text-tag-purple-fg">
+              <div class="rounded-event border border-border bg-canvas p-3 text-ink">
                 <p class="text-[11px] font-semibold">Revisión y feedback</p>
-                <span class="mt-2 inline-block rounded-full bg-tag-purple-pill px-2 py-0.5 text-[10px] font-semibold tabular-nums">
+                <span class="mt-2 inline-block rounded-full border border-border-subtle bg-surface px-2 py-0.5 text-[10px] font-semibold tabular-nums text-ink-secondary">
                   14:00
                 </span>
               </div>
-              <div class="rounded-event border border-tag-teal-border bg-tag-teal-bg p-3 text-tag-teal-fg">
+              <div class="rounded-event border border-border bg-canvas p-3 text-ink">
                 <p class="text-[11px] font-semibold">Vista diaria y mes</p>
-                <span class="mt-2 inline-block rounded-full bg-tag-teal-pill px-2 py-0.5 text-[10px] font-semibold tabular-nums">
+                <span class="mt-2 inline-block rounded-full border border-border-subtle bg-surface px-2 py-0.5 text-[10px] font-semibold tabular-nums text-ink-secondary">
                   09:00
                 </span>
               </div>

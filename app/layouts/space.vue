@@ -328,12 +328,10 @@ const displayName = computed(() => {
   const first = userStore.dataForm?.firstName?.trim();
   const last = userStore.dataForm?.lastName?.trim();
   if (first || last) return `${first ?? ""} ${last ?? ""}`.trim();
-  return store.currentUser.name;
+  return authStore.authData?.email?.split("@")[0] || "Usuario";
 });
 
-const displayEmail = computed(
-  () => authStore.authData?.email || store.currentUser.email,
-);
+const displayEmail = computed(() => authStore.authData?.email || "");
 
 const displayInitials = computed(() => {
   const parts = displayName.value.split(" ").filter(Boolean);
@@ -341,7 +339,7 @@ const displayInitials = computed(() => {
     parts
       .slice(0, 2)
       .map((p) => p[0]?.toUpperCase() ?? "")
-      .join("") || store.currentUser.initials
+      .join("") || "U"
   );
 });
 

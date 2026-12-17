@@ -30,6 +30,16 @@
         </button>
 
         <NuxtLink
+          v-if="!authenticated && route.path !== '/login'"
+          to="/login"
+          class="ui-btn-primary h-9 px-3.5 text-xs"
+          :class="route.path === '/' ? 'lg:hidden' : ''"
+        >
+          <LogIn class="size-3.5" :stroke-width="1.75" />
+          Login
+        </NuxtLink>
+
+        <NuxtLink
           v-if="showSpacesButton"
           to="/spaces"
           class="ui-btn-primary h-9 px-4 text-xs"
@@ -80,7 +90,7 @@
 </template>
 
 <script setup lang="ts">
-import { ArrowRight, LogOut, Moon, Sun } from "lucide-vue-next";
+import { ArrowRight, LogIn, LogOut, Moon, Sun } from "lucide-vue-next";
 
 const route = useRoute();
 const store = useWorkspaceStore();
@@ -92,7 +102,11 @@ const displayName = computed(() => {
   const first = userStore.dataForm?.firstName?.trim();
   const last = userStore.dataForm?.lastName?.trim();
   if (first || last) return `${first ?? ""} ${last ?? ""}`.trim();
-  return userStore.dataForm?.email?.split("@")[0] || store.currentUser.name;
+  return (
+    authStore.authData?.email?.split("@")[0] ||
+    userStore.dataForm?.email?.split("@")[0] ||
+    "Usuario"
+  );
 });
 
 const displayInitials = computed(() => {
@@ -101,7 +115,7 @@ const displayInitials = computed(() => {
     parts
       .slice(0, 2)
       .map((p) => p[0]?.toUpperCase() ?? "")
-      .join("") || store.currentUser.initials
+      .join("") || "U"
   );
 });
 
