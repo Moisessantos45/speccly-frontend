@@ -38,7 +38,7 @@
     </div>
 
     <div
-      v-if="loading && !spacesList.length"
+      v-if="showSkeleton && !spacesList.length"
       class="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-3"
     >
       <div
@@ -48,7 +48,10 @@
       />
     </div>
 
-    <div v-else class="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-3">
+    <div
+      v-else-if="hasLoaded"
+      class="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-3"
+    >
       <div
         v-for="space in filteredSpaces"
         :key="space.id"
@@ -313,6 +316,8 @@ const userStore = useUserStore();
 const { spacesList, types, loading } = storeToRefs(spaceStore);
 
 const search = ref("");
+const hasLoaded = ref(false);
+const showSkeleton = useDelayedLoading(loading);
 const showModal = ref(false);
 const editingId = ref<number | null>(null);
 const spaceToDeactivate = ref<Space | null>(null);
@@ -354,6 +359,7 @@ const getData = async () => {
     spaceStore.getSpaceTypes(),
     spaceStore.getSpaces(),
   ]);
+  hasLoaded.value = true;
 };
 
 const openCreateModal = () => {

@@ -43,6 +43,14 @@ const moduleName = computed(
   () => currentSection.value?.name || "Módulo",
 );
 
+const todayIso = computed(() => {
+  const now = new Date();
+  const y = now.getFullYear();
+  const m = String(now.getMonth() + 1).padStart(2, "0");
+  const d = String(now.getDate()).padStart(2, "0");
+  return `${y}-${m}-${d}`;
+});
+
 const modeOptions = computed<DropdownOption[]>(() =>
   executionModes.value.length
     ? executionModes.value.map((m) => ({
@@ -134,6 +142,13 @@ const handleSubmit = async () => {
   }
   if (!taskStore.formData.assigneeIds.length) {
     toast.error("Debes seleccionar al menos un asignado.");
+    return;
+  }
+  if (
+    taskStore.formData.dueDate &&
+    taskStore.formData.dueDate < todayIso.value
+  ) {
+    toast.error("La fecha límite no puede ser anterior a hoy.");
     return;
   }
 
@@ -315,6 +330,7 @@ watch(
               <input
                 v-model="taskStore.formData.dueDate"
                 type="date"
+                :min="todayIso"
                 class="ui-input-pill bg-surface pl-9 pr-3 tabular-nums"
               />
             </div>

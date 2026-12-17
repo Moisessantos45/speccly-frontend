@@ -34,20 +34,9 @@
       </div>
 
       <div class="flex flex-wrap items-center gap-3">
-        <div
-          v-if="currentSection && isOwner && selectableStatuses.length"
-          class="w-36"
-        >
-          <AtomsDynamicDropdown
-            :model-value="currentSection.statusId"
-            :options="selectableStatuses"
-            :disabled="loading"
-            @change="handleStatusChange"
-          />
-        </div>
         <span
-          v-else-if="currentSection && currentStatusLabel"
-          class="inline-flex h-8 items-center rounded-full border border-border bg-surface px-3 text-2xs font-medium text-ink-secondary"
+          v-if="currentSection && currentStatusLabel"
+          class="inline-flex h-7 items-center rounded-full border border-border bg-surface px-2.5 text-2xs font-medium text-ink-secondary"
         >
           {{ currentStatusLabel }}
         </span>
@@ -190,15 +179,11 @@ const moduleSlug = computed(() =>
   typeof route.params.module === "string" ? route.params.module : "",
 );
 
-const selectableStatuses = computed<BaseDropdownOption[]>(() =>
-  statuses.value.filter((opt) => opt.id > 0),
-);
-
 const currentStatusLabel = computed(() => {
   if (!currentSection.value) return "";
   return (
-    selectableStatuses.value.find(
-      (opt) => opt.id === currentSection.value?.statusId,
+    statuses.value.find(
+      (opt) => opt.id > 0 && opt.id === currentSection.value?.statusId,
     )?.label ?? ""
   );
 });
@@ -258,23 +243,6 @@ const handleUpdateSection = async () => {
     showEditModal.value = false;
   } else {
     toast.error(result.getError?.msg || "No se pudo actualizar el módulo.");
-  }
-};
-
-const handleStatusChange = async (value: string | number) => {
-  if (!currentSection.value) return;
-  const newStatusId = Number(value);
-  if (!newStatusId || newStatusId === currentSection.value.statusId) return;
-
-  const result = await sectionStore.updateStatus(
-    currentSection.value.id,
-    newStatusId,
-    spaceSlug.value,
-  );
-  if (result.isSuccess) {
-    toast.success(result.getValue || "Estado actualizado correctamente.");
-  } else {
-    toast.error(result.getError?.msg || "No se pudo cambiar el estado.");
   }
 };
 

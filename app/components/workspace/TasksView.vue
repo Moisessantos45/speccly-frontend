@@ -46,11 +46,11 @@
       </span>
     </div>
 
-    <div v-if="loading && !tasksList.length" class="space-y-3 p-6">
+    <div v-if="showSkeleton && !tasksList.length" class="space-y-3 p-6">
       <div v-for="n in 4" :key="n" class="h-14 animate-pulse rounded-xl border border-border bg-canvas" />
     </div>
 
-    <div v-else-if="!tasksList.length" class="flex flex-col items-center justify-center gap-2 py-16 text-center">
+    <div v-else-if="hasLoaded && !tasksList.length" class="flex flex-col items-center justify-center gap-2 py-16 text-center">
       <p class="text-sm font-semibold text-ink">
         No hay tareas en esta vista
       </p>
@@ -65,7 +65,7 @@
       </button>
     </div>
 
-    <div v-else class="pb-5">
+    <div v-else-if="tasksList.length" class="pb-5">
       <div class="overflow-x-auto">
         <table class="w-full min-w-185 border-collapse text-left">
           <thead>
@@ -162,6 +162,9 @@ const { tasksList, submissionStatuses, executionModes, loading } =
 const { membersList, isManager } = storeToRefs(spaceStore);
 const { sectionsList } = storeToRefs(sectionStore);
 
+const hasLoaded = ref(false);
+const showSkeleton = useDelayedLoading(loading);
+
 const isSectionView = computed(() => Boolean(props.sectionSlug));
 
 const statusOptions = computed<DropdownOption[]>(() =>
@@ -212,10 +215,12 @@ const getStatusLabel = (statusId: number) => {
 const fetchTasks = async () => {
   if (props.sectionSlug) {
     await taskStore.getTasksBySection(props.sectionSlug);
+    hasLoaded.value = true;
     return;
   }
   if (props.spaceSlug && isManager.value) {
     await taskStore.getTasksBySpace(props.spaceSlug);
+    hasLoaded.value = true;
   }
 };
 

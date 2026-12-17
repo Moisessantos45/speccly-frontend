@@ -33,10 +33,9 @@
           v-if="!authenticated && route.path !== '/login'"
           to="/login"
           class="ui-btn-primary h-9 px-3.5 text-xs"
-          :class="route.path === '/' ? 'lg:hidden' : ''"
         >
           <LogIn class="size-3.5" :stroke-width="1.75" />
-          Login
+          Iniciar sesión
         </NuxtLink>
 
         <NuxtLink

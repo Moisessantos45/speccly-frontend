@@ -69,6 +69,8 @@ const selectedSubmissionId = ref<number>(0);
 const isEditingContent = ref(false);
 const draftContent = ref("");
 const commentInput = ref("");
+const hasLoaded = ref(false);
+const showSkeleton = useDelayedLoading(loading);
 
 const showEditTaskModal = ref(false);
 const showAssigneesModal = ref(false);
@@ -78,6 +80,20 @@ const selectedToAdd = ref<number[]>([]);
 const moduleName = computed(
   () => currentSection.value?.name || "Módulo",
 );
+
+const todayIso = computed(() => {
+  const now = new Date();
+  const y = now.getFullYear();
+  const m = String(now.getMonth() + 1).padStart(2, "0");
+  const d = String(now.getDate()).padStart(2, "0");
+  return `${y}-${m}-${d}`;
+});
+
+const editMinDate = computed(() => {
+  const existing = currentTask.value?.dueDate?.slice(0, 10) || "";
+  if (existing && existing < todayIso.value) return existing;
+  return todayIso.value;
+});
 
 const activeSubmission = computed<TaskSubmission | null>(() => {
   const list = currentTask.value?.submissions ?? [];
@@ -252,6 +268,7 @@ const loadAll = async () => {
   }
 
   await Promise.allSettled(jobs);
+  hasLoaded.value = true;
 
   const subs = currentTask.value?.submissions ?? [];
   if (!subs.length) return;
@@ -295,9 +312,7 @@ const handleStatusChange = async (value: string | number) => {
     newStatusId,
     currentTask.value.id,
   );
-  if (result.isSuccess) {
-    toast.success(result.getValue || "Estado actualizado.");
-  } else {
+  if (!result.isSuccess) {
     toast.error(result.getError?.msg || "No se pudo cambiar el estado.");
   }
 };
@@ -310,7 +325,6 @@ const handleSendComment = async () => {
   );
   if (result.isSuccess) {
     commentInput.value = "";
-    toast.success(result.getValue || "Comentario agregado.");
   } else {
     toast.error(result.getError?.msg || "No se pudo enviar el comentario.");
   }
@@ -326,6 +340,12 @@ const handleSaveTask = async () => {
   if (!currentTask.value) return;
   if (!taskStore.formData.title.trim()) {
     toast.error("El título es obligatorio.");
+    return;
+  }
+  const nextDate = taskStore.formData.dueDate.trim();
+  const prevDate = currentTask.value.dueDate?.slice(0, 10) || "";
+  if (nextDate && nextDate !== prevDate && nextDate < todayIso.value) {
+    toast.error("La fecha límite no puede ser anterior a hoy.");
     return;
   }
   const result = await taskStore.update(currentTask.value.id);
@@ -359,7 +379,6 @@ const handleAddAssignees = async () => {
     [...selectedToAdd.value],
   );
   if (result.isSuccess) {
-    toast.success(result.getValue || "Asignados agregados.");
     selectedToAdd.value = [];
   } else {
     toast.error(result.getError?.msg || "No se pudieron agregar asignados.");
@@ -369,9 +388,7 @@ const handleAddAssignees = async () => {
 const handleRemoveAssignee = async (authId: number) => {
   if (!isManager.value || !currentTask.value) return;
   const result = await taskStore.removeAssignees(currentTask.value.id, [authId]);
-  if (result.isSuccess) {
-    toast.success(result.getValue || "Asignado actualizado.");
-  } else {
+  if (!result.isSuccess) {
     toast.error(result.getError?.msg || "No se pudo quitar al asignado.");
   }
 };
@@ -446,14 +463,14 @@ watch(
     </div>
 
     <div
-      v-if="loading && !currentTask"
+      v-if="showSkeleton && !currentTask"
       class="space-y-4 p-6"
     >
       <div class="h-24 animate-pulse rounded-2xl border border-border bg-canvas" />
       <div class="h-64 animate-pulse rounded-2xl border border-border bg-canvas" />
     </div>
 
-    <div v-else-if="!currentTask" class="px-6 py-16 text-center">
+    <div v-else-if="hasLoaded && !currentTask" class="px-6 py-16 text-center">
       <p class="text-sm font-semibold text-ink">
         No tienes acceso o la tarea no existe
       </p>
@@ -465,7 +482,7 @@ watch(
       </NuxtLink>
     </div>
 
-    <div v-else class="grid grid-cols-1 gap-6 p-6 xl:grid-cols-12">
+    <div v-else-if="currentTask" class="grid grid-cols-1 gap-6 p-6 xl:grid-cols-12">
       <div class="space-y-5 xl:col-span-8">
         <div
           v-if="currentTask.description"
@@ -789,6 +806,7 @@ watch(
           <input
             v-model="taskStore.formData.dueDate"
             type="date"
+            :min="editMinDate"
             class="ui-input-pill bg-surface tabular-nums"
           />
         </div>

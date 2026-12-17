@@ -1,7 +1,22 @@
+const formatBackendLabel = (raw: string): string => {
+  const trimmed = raw.trim();
+  if (!trimmed) return "";
+
+  if (!trimmed.includes("_") && trimmed !== trimmed.toUpperCase()) {
+    return trimmed;
+  }
+
+  return trimmed
+    .split("_")
+    .filter(Boolean)
+    .map((word) => word.charAt(0).toUpperCase() + word.slice(1).toLowerCase())
+    .join(" ");
+};
+
 const mapperGeneric = (data: Record<string, unknown>): BaseEntity => {
   return {
     id: getNumber(data.id),
-    name: getString(data.name),
+    name: formatBackendLabel(getString(data.name)),
   };
 };
 
@@ -10,7 +25,7 @@ const mapperGenericDropdownOption = (
 ): BaseDropdownOption => {
   return {
     id: getNumber(data.id),
-    label: getString(data.name),
+    label: formatBackendLabel(getString(data.name)),
   };
 };
 
@@ -27,4 +42,9 @@ const transformToDropdownOptions = (
   ];
 };
 
-export { mapperGeneric, mapperGenericDropdownOption, transformToDropdownOptions };
+export {
+  formatBackendLabel,
+  mapperGeneric,
+  mapperGenericDropdownOption,
+  transformToDropdownOptions,
+};

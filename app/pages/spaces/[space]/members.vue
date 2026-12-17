@@ -66,7 +66,18 @@
     </div>
 
     <div
-      v-if="!membersList.length"
+      v-if="showSkeleton && !membersList.length"
+      class="space-y-2.5 p-6"
+    >
+      <div
+        v-for="n in 3"
+        :key="n"
+        class="h-12 animate-pulse rounded-xl bg-canvas"
+      />
+    </div>
+
+    <div
+      v-else-if="hasLoaded && !membersList.length"
       class="flex flex-col items-center justify-center gap-3 px-6 py-14 text-center"
     >
       <p class="text-sm font-semibold text-ink">
@@ -86,7 +97,7 @@
       </button>
     </div>
 
-    <div v-else class="pb-5">
+    <div v-else-if="membersList.length" class="pb-5">
       <div class="overflow-x-auto">
         <table class="w-full min-w-175 border-collapse text-left">
           <thead>
@@ -248,6 +259,8 @@ const { roles, membersList, statusesMember, loading, isOwner, isManager } =
   storeToRefs(spaceStore);
 
 const showInviteModal = ref(false);
+const hasLoaded = ref(false);
+const showSkeleton = useDelayedLoading(loading);
 const memberToToggleStatus = ref<{
   member: SpaceMemberItem;
   nextStatus: number;
@@ -309,6 +322,7 @@ const loadData = async () => {
     spaceStore.getSpaceStatusesMember(),
     spaceStore.getSpaceMembers(spaceSlug.value),
   ]);
+  hasLoaded.value = true;
 };
 
 const openInviteModal = () => {
@@ -361,9 +375,7 @@ const handleRoleChange = async (
     member.authId,
     newRoleId,
   );
-  if (result.isSuccess) {
-    toast.success(result.getValue || "Rol actualizado correctamente.");
-  } else {
+  if (!result.isSuccess) {
     toast.error(result.getError?.msg || "No se pudo actualizar el rol.");
   }
 };
@@ -393,7 +405,6 @@ const handleConfirmStatusChange = async () => {
     nextStatus,
   );
   if (result.isSuccess) {
-    toast.success(result.getValue || "Estado actualizado correctamente.");
     memberToToggleStatus.value = null;
   } else {
     toast.error(result.getError?.msg || "No se pudo actualizar el estado.");

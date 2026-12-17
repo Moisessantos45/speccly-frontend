@@ -31,7 +31,7 @@
 
     <div class="p-6">
       <div
-        v-if="loading && !sectionsList.length"
+        v-if="showSkeleton && !sectionsList.length"
         class="grid grid-cols-1 gap-4 md:grid-cols-2 xl:grid-cols-3"
       >
         <div
@@ -42,7 +42,7 @@
       </div>
 
       <div
-        v-else-if="!filteredSections.length"
+        v-else-if="hasLoaded && !filteredSections.length"
         class="flex flex-col items-center justify-center gap-3 rounded-2xl border border-dashed border-border py-14 text-center"
       >
         <FolderKanban class="size-7 text-ink-muted" :stroke-width="1.5" />
@@ -308,6 +308,8 @@ const { sectionsList, statuses, loading } = storeToRefs(sectionStore);
 
 const showModal = ref(false);
 const editingId = ref<number | null>(null);
+const hasLoaded = ref(false);
+const showSkeleton = useDelayedLoading(loading);
 
 const spaceSlug = computed(() =>
   typeof route.params.space === "string" ? route.params.space : "",
@@ -358,6 +360,7 @@ const loadData = async () => {
     sectionStore.getSectionStatuses(),
     sectionStore.getSectionsBySpace(spaceSlug.value),
   ]);
+  hasLoaded.value = true;
 };
 
 const handleStatusFilterChange = async (value: string | number) => {
@@ -441,9 +444,7 @@ const handleInlineStatusChange = async (
     newStatusId,
     spaceSlug.value,
   );
-  if (result.isSuccess) {
-    toast.success(result.getValue || "Estado actualizado correctamente.");
-  } else {
+  if (!result.isSuccess) {
     toast.error(result.getError?.msg || "No se pudo cambiar el estado.");
   }
 };

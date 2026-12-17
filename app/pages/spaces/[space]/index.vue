@@ -22,291 +22,280 @@
       </NuxtLink>
     </div>
 
-    <div class="space-y-6 p-6">
-      <div class="grid grid-cols-2 gap-3.5 xl:grid-cols-4">
-        <div
-          v-for="stat in stats"
-          :key="stat.label"
-          class="rounded-2xl border border-border bg-canvas p-4"
+    <div class="grid grid-cols-2 divide-y divide-border-subtle border-b border-border sm:divide-y-0 sm:divide-x xl:grid-cols-4">
+      <div
+        v-for="stat in stats"
+        :key="stat.label"
+        class="px-6 py-5"
+      >
+        <span class="text-xs font-medium text-ink-muted">
+          {{ stat.label }}
+        </span>
+        <p
+          class="mt-1.5 text-2xl font-semibold tracking-tight tabular-nums text-ink"
         >
-          <span class="text-xs font-medium text-ink-secondary">
-            {{ stat.label }}
-          </span>
-          <p
-            class="mt-2 text-2xl font-semibold tracking-tight tabular-nums text-ink"
-          >
-            {{ stat.value }}
-          </p>
-        </div>
+          {{ stat.value }}
+        </p>
       </div>
+    </div>
 
-      <div class="grid grid-cols-1 gap-6 xl:grid-cols-12">
-        <div class="space-y-6 xl:col-span-8">
-          <div class="rounded-2xl border border-border bg-surface">
-            <div
-              class="flex items-center justify-between border-b border-border-subtle px-5 py-3.5"
+    <div class="grid grid-cols-1 divide-y divide-border xl:grid-cols-12 xl:divide-x xl:divide-y-0">
+      <div class="divide-y divide-border xl:col-span-8">
+        <div>
+          <div class="flex items-center justify-between px-6 py-4">
+            <h2 class="text-sm font-semibold text-ink">
+              Pendientes de revisión
+              <span class="ml-1 font-normal tabular-nums text-ink-muted">
+                ({{ dashboard.reviewQueue.total }})
+              </span>
+            </h2>
+            <NuxtLink
+              v-if="isManager"
+              :to="`/spaces/${slug}/tasks`"
+              class="inline-flex items-center gap-1 text-xs font-medium text-ink-secondary hover:text-ink"
             >
-              <h2 class="text-sm font-semibold text-ink">
-                Pendientes de revisión ({{ dashboard.reviewQueue.total }})
-              </h2>
-              <NuxtLink
-                v-if="isManager"
-                :to="`/spaces/${slug}/tasks`"
-                class="inline-flex items-center gap-1 text-xs font-medium text-ink-secondary hover:text-ink"
-              >
-                Ver todas
-                <ArrowRight class="size-3.5" :stroke-width="1.75" />
-              </NuxtLink>
-            </div>
-
-            <div
-              v-if="loading && !dashboard.reviewQueue.items.length"
-              class="space-y-2.5 p-5"
-            >
-              <div
-                v-for="n in 3"
-                :key="n"
-                class="h-12 animate-pulse rounded-xl bg-canvas"
-              />
-            </div>
-
-            <div
-              v-else-if="!dashboard.reviewQueue.items.length"
-              class="px-5 py-8 text-center text-xs text-ink-muted"
-            >
-              No hay tareas pendientes de revisión.
-            </div>
-
-            <div v-else class="divide-y divide-border-subtle">
-              <div
-                v-for="task in dashboard.reviewQueue.items"
-                :key="`${task.id}-${task.submissionId}`"
-                class="flex items-center justify-between gap-3 px-5 py-3.5 transition-colors hover:bg-canvas/70"
-              >
-                <div class="flex min-w-0 flex-1 items-center gap-2.5">
-                  <span
-                    class="size-2 shrink-0 rounded-full"
-                    :style="{ backgroundColor: resolveColor(task.color) }"
-                  />
-                  <div class="min-w-0 flex-1">
-                    <button
-                      type="button"
-                      class="block max-w-full truncate text-left text-xs font-semibold text-ink hover:underline"
-                      @click="openTaskDetail(task)"
-                    >
-                      {{ task.title }}
-                    </button>
-                    <p class="mt-0.5 truncate text-2xs text-ink-muted">
-                      {{ task.sectionName || "Sin módulo" }} ·
-                      {{ getStatusLabel(task.statusId) }}
-                      <template v-if="task.dueDate">
-                        · {{ formatShortDate(task.dueDate) }}
-                      </template>
-                    </p>
-                  </div>
-                </div>
-
-                <div class="flex shrink-0 items-center gap-2.5">
-                  <span
-                    v-if="task.assigneeName"
-                    class="hidden items-center gap-1.5 sm:inline-flex"
-                  >
-                    <span
-                      class="inline-flex size-6 items-center justify-center rounded-full border border-border bg-canvas text-[10px] font-semibold text-ink"
-                    >
-                      {{ getInitials(task.assigneeName) }}
-                    </span>
-                    <span class="max-w-24 truncate text-2xs text-ink-secondary">
-                      {{ task.assigneeName }}
-                    </span>
-                  </span>
-                  <button
-                    type="button"
-                    class="ui-btn-secondary h-8 px-3 text-2xs font-semibold"
-                    @click="openTaskDetail(task)"
-                  >
-                    {{ isManager ? "Revisar" : "Abrir" }}
-                  </button>
-                </div>
-              </div>
-            </div>
-          </div>
-
-          <div class="rounded-2xl border border-border bg-surface">
-            <div
-              class="flex items-center justify-between border-b border-border-subtle px-5 py-3.5"
-            >
-              <h2 class="text-sm font-semibold text-ink">
-                Módulos ({{ dashboard.sections.total }})
-              </h2>
-              <NuxtLink
-                :to="`/spaces/${slug}/modules`"
-                class="inline-flex items-center gap-1 text-xs font-medium text-ink-secondary hover:text-ink"
-              >
-                Ver todos
-                <ArrowRight class="size-3.5" :stroke-width="1.75" />
-              </NuxtLink>
-            </div>
-
-            <div
-              v-if="loading && !dashboard.sections.items.length"
-              class="grid grid-cols-1 gap-3.5 p-5 sm:grid-cols-2"
-            >
-              <div
-                v-for="n in 4"
-                :key="n"
-                class="h-24 animate-pulse rounded-2xl bg-canvas"
-              />
-            </div>
-
-            <div
-              v-else-if="!dashboard.sections.items.length"
-              class="px-5 py-8 text-center text-xs text-ink-muted"
-            >
-              Aún no hay módulos en este Space.
-            </div>
-
-            <div v-else class="grid grid-cols-1 gap-3.5 p-5 sm:grid-cols-2">
-              <NuxtLink
-                v-for="mod in dashboard.sections.items"
-                :key="mod.id"
-                :to="`/spaces/${slug}/modules/${mod.slug}`"
-                class="rounded-2xl border border-border bg-canvas p-4 transition-colors hover:bg-surface"
-              >
-                <div class="flex items-center justify-between gap-2">
-                  <div class="flex min-w-0 items-center gap-2">
-                    <span
-                      class="size-2 shrink-0 rounded-full"
-                      :style="{ backgroundColor: resolveColor(mod.color) }"
-                    />
-                    <h3 class="truncate text-xs font-semibold text-ink">
-                      {{ mod.name }}
-                    </h3>
-                  </div>
-                  <span class="text-xs font-semibold tabular-nums text-ink">
-                    {{ mod.progress }}%
-                  </span>
-                </div>
-
-                <div
-                  class="mt-3 h-1.5 w-full overflow-hidden rounded-full bg-border-subtle"
-                >
-                  <div
-                    class="h-full rounded-full bg-ink transition-all"
-                    :style="{ width: `${mod.progress}%` }"
-                  />
-                </div>
-
-                <p class="mt-2 text-2xs tabular-nums text-ink-muted">
-                  {{ mod.totalTasks }} tareas
-                </p>
-              </NuxtLink>
-            </div>
-          </div>
-        </div>
-
-        <div class="space-y-6 xl:col-span-4">
-          <div class="rounded-2xl border border-border bg-surface">
-            <div
-              class="flex items-center justify-between border-b border-border-subtle px-5 py-3.5"
-            >
-              <h2 class="text-sm font-semibold text-ink">Próximas tareas</h2>
-              <NuxtLink
-                :to="`/spaces/${slug}/calendar`"
-                class="inline-flex items-center gap-1 text-xs font-medium text-ink-secondary hover:text-ink"
-              >
-                Calendario
-                <ArrowRight class="size-3.5" :stroke-width="1.75" />
-              </NuxtLink>
-            </div>
-
-            <div
-              v-if="!dashboard.upcomingTasks.length"
-              class="px-5 py-8 text-center text-xs text-ink-muted"
-            >
-              No hay entregas próximas programadas.
-            </div>
-
-            <div v-else class="divide-y divide-border-subtle px-5">
-              <button
-                v-for="task in dashboard.upcomingTasks"
-                :key="`${task.id}-${task.submissionId}`"
-                type="button"
-                class="flex w-full items-center justify-between gap-3 py-3 text-left transition-opacity hover:opacity-80"
-                @click="openTaskDetail(task)"
-              >
-                <div class="flex min-w-0 items-center gap-2.5">
-                  <span
-                    class="size-2 shrink-0 rounded-full"
-                    :style="{ backgroundColor: resolveColor(task.color) }"
-                  />
-                  <div class="min-w-0">
-                    <p class="truncate text-xs font-medium text-ink">
-                      {{ task.title }}
-                    </p>
-                    <p class="truncate text-[10px] text-ink-muted">
-                      {{ task.sectionName || "Sin módulo" }}
-                    </p>
-                  </div>
-                </div>
-                <span class="shrink-0 text-2xs tabular-nums text-ink-muted">
-                  {{ formatShortDate(task.dueDate) }}
-                </span>
-              </button>
-            </div>
+              Ver todas
+              <ArrowRight class="size-3.5" :stroke-width="1.75" />
+            </NuxtLink>
           </div>
 
           <div
-            v-if="isManager"
-            class="rounded-2xl border border-border bg-surface"
+            v-if="showSkeleton && !dashboard.reviewQueue.items.length"
+            class="space-y-2 px-6 pb-5"
           >
             <div
-              class="flex items-center justify-between border-b border-border-subtle px-5 py-3.5"
-            >
-              <h2 class="text-sm font-semibold text-ink">
-                Equipo ({{ dashboard.team.total }})
-              </h2>
-              <NuxtLink
-                :to="`/spaces/${slug}/members`"
-                class="inline-flex items-center gap-1 text-xs font-medium text-ink-secondary hover:text-ink"
-              >
-                Ver equipo
-                <ArrowRight class="size-3.5" :stroke-width="1.75" />
-              </NuxtLink>
-            </div>
+              v-for="n in 3"
+              :key="n"
+              class="h-11 animate-pulse rounded-xl bg-canvas"
+            />
+          </div>
 
+          <div
+            v-else-if="hasLoaded && !dashboard.reviewQueue.items.length"
+            class="px-6 pb-6 text-xs text-ink-muted"
+          >
+            No hay tareas pendientes de revisión.
+          </div>
+
+          <div v-else class="divide-y divide-border-subtle border-t border-border-subtle">
             <div
-              v-if="!dashboard.team.members.length"
-              class="px-5 py-8 text-center text-xs text-ink-muted"
+              v-for="task in dashboard.reviewQueue.items"
+              :key="`${task.id}-${task.submissionId}`"
+              class="flex items-center justify-between gap-3 px-6 py-3.5 transition-colors hover:bg-canvas/60"
             >
-              Sin miembros activos todavía.
-            </div>
-
-            <div v-else class="divide-y divide-border-subtle px-5">
-              <div
-                v-for="member in dashboard.team.members"
-                :key="member.authId"
-                class="flex items-center justify-between gap-2.5 py-3"
-              >
-                <div class="flex min-w-0 items-center gap-2.5">
-                  <span
-                    class="inline-flex size-7 shrink-0 items-center justify-center rounded-full border border-border bg-canvas text-[11px] font-semibold text-ink"
+              <div class="flex min-w-0 flex-1 items-center gap-2.5">
+                <span
+                  class="size-2 shrink-0 rounded-full"
+                  :style="{ backgroundColor: resolveColor(task.color) }"
+                />
+                <div class="min-w-0 flex-1">
+                  <button
+                    type="button"
+                    class="block max-w-full truncate text-left text-xs font-semibold text-ink hover:underline"
+                    @click="openTaskDetail(task)"
                   >
-                    {{ getInitials(member.name) }}
-                  </span>
-                  <div class="min-w-0">
-                    <p class="truncate text-xs font-medium text-ink">
-                      {{ member.name }}
-                    </p>
-                    <p class="truncate text-[10px] text-ink-muted">
-                      {{ member.email }}
-                    </p>
-                  </div>
+                    {{ task.title }}
+                  </button>
+                  <p class="mt-0.5 truncate text-2xs text-ink-muted">
+                    {{ task.sectionName || "Sin módulo" }} ·
+                    {{ getStatusLabel(task.statusId) }}
+                    <template v-if="task.dueDate">
+                      · {{ formatShortDate(task.dueDate) }}
+                    </template>
+                  </p>
                 </div>
-                <span class="shrink-0 text-2xs text-ink-muted">
-                  {{ formatRoleName(member.roleName) }}
+              </div>
+
+              <div class="flex shrink-0 items-center gap-3">
+                <span
+                  v-if="task.assigneeName"
+                  class="hidden max-w-28 truncate text-2xs text-ink-secondary sm:inline"
+                >
+                  {{ task.assigneeName }}
+                </span>
+                <button
+                  type="button"
+                  class="ui-btn-secondary h-7 px-3 text-2xs font-semibold"
+                  @click="openTaskDetail(task)"
+                >
+                  {{ isManager ? "Revisar" : "Abrir" }}
+                </button>
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <div>
+          <div class="flex items-center justify-between px-6 py-4">
+            <h2 class="text-sm font-semibold text-ink">
+              Módulos
+              <span class="ml-1 font-normal tabular-nums text-ink-muted">
+                ({{ dashboard.sections.total }})
+              </span>
+            </h2>
+            <NuxtLink
+              :to="`/spaces/${slug}/modules`"
+              class="inline-flex items-center gap-1 text-xs font-medium text-ink-secondary hover:text-ink"
+            >
+              Ver todos
+              <ArrowRight class="size-3.5" :stroke-width="1.75" />
+            </NuxtLink>
+          </div>
+
+          <div
+            v-if="showSkeleton && !dashboard.sections.items.length"
+            class="grid grid-cols-1 gap-3 px-6 pb-6 sm:grid-cols-2"
+          >
+            <div
+              v-for="n in 4"
+              :key="n"
+              class="h-20 animate-pulse rounded-xl bg-canvas"
+            />
+          </div>
+
+          <div
+            v-else-if="hasLoaded && !dashboard.sections.items.length"
+            class="px-6 pb-6 text-xs text-ink-muted"
+          >
+            Aún no hay módulos en este Space.
+          </div>
+
+          <div v-else class="grid grid-cols-1 gap-3 px-6 pb-6 sm:grid-cols-2">
+            <NuxtLink
+              v-for="mod in dashboard.sections.items"
+              :key="mod.id"
+              :to="`/spaces/${slug}/modules/${mod.slug}`"
+              class="rounded-xl border border-border-subtle bg-canvas/50 p-4 transition-colors hover:border-border hover:bg-canvas"
+            >
+              <div class="flex items-center justify-between gap-2">
+                <div class="flex min-w-0 items-center gap-2">
+                  <span
+                    class="size-2 shrink-0 rounded-full"
+                    :style="{ backgroundColor: resolveColor(mod.color) }"
+                  />
+                  <h3 class="truncate text-xs font-semibold text-ink">
+                    {{ mod.name }}
+                  </h3>
+                </div>
+                <span class="text-xs font-semibold tabular-nums text-ink">
+                  {{ mod.progress }}%
                 </span>
               </div>
+
+              <div
+                class="mt-3 h-1 w-full overflow-hidden rounded-full bg-border-subtle"
+              >
+                <div
+                  class="h-full rounded-full bg-ink transition-all"
+                  :style="{ width: `${mod.progress}%` }"
+                />
+              </div>
+
+              <p class="mt-2 text-2xs tabular-nums text-ink-muted">
+                {{ mod.totalTasks }} tareas
+              </p>
+            </NuxtLink>
+          </div>
+        </div>
+      </div>
+
+      <div class="divide-y divide-border xl:col-span-4">
+        <div>
+          <div class="flex items-center justify-between px-6 py-4">
+            <h2 class="text-sm font-semibold text-ink">Próximas tareas</h2>
+            <NuxtLink
+              :to="`/spaces/${slug}/calendar`"
+              class="inline-flex items-center gap-1 text-xs font-medium text-ink-secondary hover:text-ink"
+            >
+              Calendario
+              <ArrowRight class="size-3.5" :stroke-width="1.75" />
+            </NuxtLink>
+          </div>
+
+          <div
+            v-if="hasLoaded && !dashboard.upcomingTasks.length"
+            class="px-6 pb-6 text-xs text-ink-muted"
+          >
+            No hay entregas próximas programadas.
+          </div>
+
+          <div v-else class="divide-y divide-border-subtle px-6 pb-2">
+            <button
+              v-for="task in dashboard.upcomingTasks"
+              :key="`${task.id}-${task.submissionId}`"
+              type="button"
+              class="flex w-full items-center justify-between gap-3 py-3 text-left transition-opacity hover:opacity-75"
+              @click="openTaskDetail(task)"
+            >
+              <div class="flex min-w-0 items-center gap-2.5">
+                <span
+                  class="size-2 shrink-0 rounded-full"
+                  :style="{ backgroundColor: resolveColor(task.color) }"
+                />
+                <div class="min-w-0">
+                  <p class="truncate text-xs font-medium text-ink">
+                    {{ task.title }}
+                  </p>
+                  <p class="truncate text-[10px] text-ink-muted">
+                    {{ task.sectionName || "Sin módulo" }}
+                  </p>
+                </div>
+              </div>
+              <span class="shrink-0 text-2xs tabular-nums text-ink-muted">
+                {{ formatShortDate(task.dueDate) }}
+              </span>
+            </button>
+          </div>
+        </div>
+
+        <div v-if="isManager">
+          <div class="flex items-center justify-between px-6 py-4">
+            <h2 class="text-sm font-semibold text-ink">
+              Equipo
+              <span class="ml-1 font-normal tabular-nums text-ink-muted">
+                ({{ dashboard.team.total }})
+              </span>
+            </h2>
+            <NuxtLink
+              :to="`/spaces/${slug}/members`"
+              class="inline-flex items-center gap-1 text-xs font-medium text-ink-secondary hover:text-ink"
+            >
+              Ver equipo
+              <ArrowRight class="size-3.5" :stroke-width="1.75" />
+            </NuxtLink>
+          </div>
+
+          <div
+            v-if="hasLoaded && !dashboard.team.members.length"
+            class="px-6 pb-6 text-xs text-ink-muted"
+          >
+            Sin miembros activos todavía.
+          </div>
+
+          <div v-else class="divide-y divide-border-subtle px-6 pb-3">
+            <div
+              v-for="member in dashboard.team.members"
+              :key="member.authId"
+              class="flex items-center justify-between gap-2.5 py-3"
+            >
+              <div class="flex min-w-0 items-center gap-2.5">
+                <span
+                  class="inline-flex size-7 shrink-0 items-center justify-center rounded-full border border-border bg-canvas text-[11px] font-semibold text-ink"
+                >
+                  {{ getInitials(member.name) }}
+                </span>
+                <div class="min-w-0">
+                  <p class="truncate text-xs font-medium text-ink">
+                    {{ member.name }}
+                  </p>
+                  <p class="truncate text-[10px] text-ink-muted">
+                    {{ member.email }}
+                  </p>
+                </div>
+              </div>
+              <span class="shrink-0 text-2xs text-ink-muted">
+                {{ formatRoleName(member.roleName) }}
+              </span>
             </div>
           </div>
         </div>
@@ -326,6 +315,9 @@ definePageMeta({
 const route = useRoute();
 const spaceStore = useSpaceStore();
 const { currentSpace, dashboard, isManager, loading } = storeToRefs(spaceStore);
+
+const hasLoaded = ref(false);
+const showSkeleton = useDelayedLoading(loading);
 
 const slug = computed(() =>
   typeof route.params.space === "string" ? route.params.space : "",
@@ -373,7 +365,7 @@ const formatRoleName = (roleName: string) => {
     DEVELOPER: "Developer",
     MEMBER: "Miembro",
   };
-  return map[roleName.toUpperCase()] || roleName || "Miembro";
+  return map[roleName.toUpperCase()] || formatBackendLabel(roleName) || "Miembro";
 };
 
 const formatShortDate = (iso: string) => {
@@ -396,11 +388,13 @@ const openTaskDetail = (task: {
 const loadDashboard = async (spaceSlug: string) => {
   if (!spaceSlug) return;
   await spaceStore.getSpaceDashboard(spaceSlug);
+  hasLoaded.value = true;
 };
 
 watch(
   slug,
   (val) => {
+    hasLoaded.value = false;
     loadDashboard(val);
   },
   { immediate: true },
